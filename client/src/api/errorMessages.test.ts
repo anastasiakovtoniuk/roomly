@@ -21,6 +21,12 @@ describe('Тексти помилок клієнта', () => {
     }
   });
 
+  it('US-2.6 (B1): SLOT_NOT_BOOKABLE говорить лише про завершений слот, бо розпочатий бронюється', () => {
+    const text = getErrorMessageByCode('SLOT_NOT_BOOKABLE');
+    expect(text).toBe('Цей слот уже завершився. Обери інший час.');
+    expect(text).not.toContain('почався');
+  });
+
   it('US-5.6a-AC-01, Q11: мережева помилка має окремий текст, а не загальний збій сервера', () => {
     const text = getErrorMessage(new NetworkError(new TypeError('Failed to fetch')));
     // Текст не збігається з жодним текстом коду сервера й називає причину — з’єднання.
