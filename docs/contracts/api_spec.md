@@ -64,7 +64,7 @@
 | Поле | Тип | Примітка |
 | --- | --- | --- |
 | `id` | string (UUID) | |
-| `status` | `"active"` \| `"confirmed"` \| `"cancelled_by_student"` \| `"auto_cancelled"` | Перелік розширюється за G2/Q03; клієнт має показувати невідоме значення нейтрально |
+| `status` | `"active"` \| `"confirmed"` \| `"cancelled_by_student"` \| `"cancelled_by_admin"` \| `"auto_cancelled"` | П'ять значень (рішення Code Freeze #107, A1; замінює «перелік розширюється за G2/Q03»); клієнт має показувати невідоме значення нейтрально |
 | `room` | `{ id, name, building, floor }` | US-3.2a |
 | `slot` | `{ id, startsAt, endsAt }` | US-3.2a |
 | `deadline` | string (дата-час) | Дедлайн підтвердження (TA-5, US-3.2b) |
@@ -250,7 +250,7 @@
 | --- | --- | --- | --- |
 | `date` | string | так | `YYYY-MM-DD`, реальна календарна дата; дата в часовому поясі університету (G9) |
 
-**200 OK** — вільні слоти кімнати, що починаються в цю дату, впорядковані за `startsAt`. Слот вільний, якщо в нього немає бронювання `active`/`confirmed` і він не завершився (TA-11, BR-11). Зайняті слоти не повертаються (US-2.4-AC-02).
+**200 OK** — вільні слоти кімнати, що починаються в цю дату, впорядковані за `startsAt`. Слот вільний, якщо в нього немає бронювання `active`/`confirmed` і він не завершився (TA-11, BR-11): слот, що вже почався, повертається, поки не завершиться (**[Рішення команди]** рішення Code Freeze #107, B1, B3). Зайняті слоти не повертаються (US-2.4-AC-02).
 
 ```json
 {
@@ -272,8 +272,8 @@
 
 **Залежності:**
 
-- **G1/Q04:** за варіантом (а) слоти, що вже почалися, не повертаються, і `releasedByAutoCancel` на сьогодні майже завжди `false`; за варіантом (б) повертаються до завершення. Змінюється лише умова «вільний» у сервісі.
-- **G8:** позначка, а не окремий запит **[Пропозиція]**, як радить digest.
+- **G1/Q04 (закрито, рішення Code Freeze #107, B1):** варіант (б): слоти, що вже почалися, повертаються до завершення; `releasedByAutoCancel` дорівнює `true`, коли на слоті є бронювання `auto_cancelled` і немає живого, інакше `false`. Замінено: варіант (а).
+- **G8:** позначка, а не окремий запит **[Рішення команди]** (рішення Code Freeze #107, B3).
 - US-2.4 говорить про «кімнати» на дату: клієнт викликає ендпоінт для обраної кімнати. Зведеного запиту для всіх кімнат немає: за TA-13 кімнат десятки **[Пропозиція]**.
 
 ## 7. Бронювання студента
@@ -309,13 +309,13 @@
 | 403 | `FORBIDDEN` | Викликає адміністратор |
 | 404 | `SLOT_NOT_FOUND` | Слота немає |
 | 409 | `SLOT_ALREADY_BOOKED` | У слота є живе бронювання; зокрема порушення часткового обмеження BR-1 у сховищі при конкурентному запиті |
-| 409 | `SLOT_NOT_BOOKABLE` | Слот завершився; за G1 (а) — уже почався |
+| 409 | `SLOT_NOT_BOOKABLE` | Слот завершився (рівно в `endsAt` слот уже не бронюється, `endsAt > now`); слот, що вже почався, але не завершився, бронюється (рішення Code Freeze #107, B1). Замінено: «за G1 (а) — уже почався» |
 
 **Як працює:** ліниве автоскасування → перевірка слота → обчислення `deadline` → `INSERT`. Захист — обмеження в сховищі ([data_model.md §4.3](data_model.md)), а не попередня перевірка (TA-7).
 
 **Правила:** BR-1, BR-2, BR-3, BR-11, BR-17, FB-11. **Критерії 3.5:** US-3.1-AC-01…04, US-3.4-AC-01…03, US-1.2-AC-02, US-2.6-AC-03, SYS-AC-06.
 
-**Залежності:** G1/Q04 — `deadline` для слота, що вже почався (за варіантом (б) digest: момент бронювання + grace period, але не пізніше `endsAt`). Змінюється лише функція обчислення дедлайну; форма відповіді та сама.
+**Залежності:** G1/Q04 закрито (рішення Code Freeze #107, B2): `deadline = startsAt + grace period` для бронювання до початку слота, інакше `min(момент бронювання + grace period, endsAt)`. Змінюється лише функція обчислення дедлайну; форма відповіді та сама.
 
 ### GET `/api/bookings`
 
@@ -345,7 +345,7 @@
 
 **Правила:** BR-8, BR-12, BR-16, TA-8. **Критерії 3.5:** US-4.2-AC-01…03, US-X.3-AC-01…03, US-4.1-AC-01…03, US-5.4-AC-01…03, US-5.3-AC-01, SYS-AC-05.
 
-**Залежності:** Q12 — рішення команди; змінюється лише функція класифікації. G2/Q03 — статус скасованих адміністратором записів у `past`.
+**Залежності:** Q12 — рішення команди; змінюється лише функція класифікації. G2/Q03 закрито (рішення Code Freeze #107, A1): записи `cancelled_by_admin` потрапляють у `past`.
 
 ### GET `/api/bookings/:bookingId`
 
@@ -525,20 +525,21 @@
 
 Одне умовне оновлення: «перевести в `ADMIN_CANCEL_STATUS`, лише якщо поточний статус входить до `ADMIN_CANCELLABLE_STATUSES`», записати `cancelledAt`. Обидві константи — у `shared/`.
 
-**200 OK** — `{ "booking": AdminBooking, "serverTime": "…" }`.
+**200 OK** — `{ "booking": AdminBooking, "serverTime": "…" }` (тип `AdminBookingResponse`); у `booking.status` — `cancelled_by_admin`.
 
 | HTTP | Код помилки | Коли |
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | `bookingId` не UUID |
 | 404 | `BOOKING_NOT_FOUND` | Бронювання немає |
-| 409 | `BOOKING_STATUS_CONFLICT` | Статус не входить до `ADMIN_CANCELLABLE_STATUSES`; `details.currentStatus` |
+| 409 | `BOOKING_STATUS_CONFLICT` | Статус не входить до `ADMIN_CANCELLABLE_STATUSES` (зокрема `confirmed`, повторне скасування); `details.currentStatus` |
 
 **Правила:** BR-7, BR-9, BR-15. **Критерії 3.5:** US-A.6-AC-01…03, SYS-AC-09, SYS-AC-10.
 
-**Залежності** (відповідь команди змінює лише значення двох констант, а не форму запиту чи відповіді):
+**Рішення** (**[Рішення команди]**, рішення Code Freeze #107, A1–A5; замінює «залежності від G2/Q03 і Q18»):
 
-- **G2/Q03 → `ADMIN_CANCEL_STATUS`:** варіант (б) — нове значення `cancelled_by_admin` **[Пропозиція]** у `BookingStatus`; варіант (а) — `cancelled_by_student`. До рішення ендпоінт реалізується, але статус не фіксується в тестах (SYS-AC-04).
-- **Q18 → `ADMIN_CANCELLABLE_STATUSES`:** `["active"]` (базовий критерій US-A.6-AC-01) або `["active", "confirmed"]` (пропозиція G2). Повторне скасування — `BOOKING_STATUS_CONFLICT`.
+- **`ADMIN_CANCEL_STATUS` = `"cancelled_by_admin"`** (G2/Q03, варіант (б)); статус фіксується в тестах (SYS-AC-04).
+- **`ADMIN_CANCELLABLE_STATUSES` = `["active"]`** (Q18): скасовується будь-яке `active`, зокрема те, що вже триває; `confirmed` адміністратор не скасовує (BR-9). Повторне скасування — `BOOKING_STATUS_CONFLICT`.
+- **Конкурентність (Q02):** перше умовне оновлення виграє; хто програв, отримує `BOOKING_STATUS_CONFLICT` (скасування) або наявні відповіді check-in і ручного підтвердження. Поля причини й сповіщення немає.
 
 ### POST `/api/admin/bookings/:bookingId/confirm`
 
@@ -570,7 +571,7 @@
 | US-2.2 | `GET /api/rooms`, `GET /api/rooms/:roomId` | Room | US-2.2-AC-01…02 |
 | US-2.3 | `GET /api/rooms`, `GET /api/rooms/:roomId` | Room | US-2.3-AC-01…02 |
 | US-2.4 | `GET /api/rooms/:roomId/available-slots` | Slot, Booking | US-2.4-AC-01…03, SYS-AC-10 |
-| US-2.6 | `GET /api/rooms/:roomId/available-slots` (`releasedByAutoCancel`), `POST /api/bookings` | Slot, Booking | US-2.6-AC-01…02; AC-03 умовний (Q04) |
+| US-2.6 | `GET /api/rooms/:roomId/available-slots` (`releasedByAutoCancel`), `POST /api/bookings` | Slot, Booking | US-2.6-AC-01…03 (Q04 закрито рішенням Code Freeze #107, B1–B2) |
 | US-3.1 | `POST /api/bookings` | Booking, Slot | US-3.1-AC-01…04, SYS-AC-06 |
 | US-3.2a | `GET /api/bookings/:bookingId`, `GET /api/bookings` | Booking, Slot, Room | US-3.2a-AC-01…02 |
 | US-3.2b | `GET /api/bookings/:bookingId` (`deadline`) | Booking | US-3.2b-AC-01…03, SYS-AC-01 |
@@ -593,7 +594,7 @@
 | US-A.4a | `GET /api/admin/rooms/:roomId/qr`; зображення QR — клієнт | Room | US-A.4a-AC-01…03 |
 | US-A.4b | `GET /api/admin/rooms/:roomId/qr`; друк — лише клієнт | Room | US-A.4b-AC-03; AC-01…02 — ручна перевірка друку (Q14) |
 | US-A.5 | `GET /api/admin/bookings` | Booking, User, Room, Slot | US-A.5-AC-01…03 |
-| US-A.6 | `POST /api/admin/bookings/:bookingId/cancel` | Booking | US-A.6-AC-01…03 (статус — G2/Q03) |
+| US-A.6 | `POST /api/admin/bookings/:bookingId/cancel` | Booking | US-A.6-AC-01…03 (статус `cancelled_by_admin`, G2/Q03 закрито рішенням Code Freeze #107, A1) |
 | US-A.7 | `POST /api/admin/bookings/:bookingId/confirm` | Booking | US-A.7-AC-01…03 |
 
 Разом 31 історія. Лише на клієнті показуються: нагадування (US-4.1), повідомлення про початок (US-5.4), відлік (US-5.3), повідомлення про відсутність мережі (US-5.6a), зображення й друк QR (US-A.4a, US-A.4b). Дані для них дає сервер.
@@ -602,7 +603,7 @@
 
 Без коду; перелік для кроку 4.4.
 
-- **Значення:** `BOOKING_STATUSES` (`active`, `confirmed`, `cancelled_by_student`, `auto_cancelled`); `LIVE_BOOKING_STATUSES` (`active`, `confirmed`); `USER_ROLES` (`student`, `admin`); `CHECK_IN_RESULTS` (`confirmed`, `already_confirmed`); `BOOKING_SCOPES` (`upcoming`, `past`); `ADMIN_CANCEL_STATUS`, `ADMIN_CANCELLABLE_STATUSES` (G2/Q03, Q18).
+- **Значення:** `BOOKING_STATUSES` (`active`, `confirmed`, `cancelled_by_student`, `cancelled_by_admin`, `auto_cancelled`); `LIVE_BOOKING_STATUSES` (`active`, `confirmed`); `USER_ROLES` (`student`, `admin`); `CHECK_IN_RESULTS` (`confirmed`, `already_confirmed`); `BOOKING_SCOPES` (`upcoming`, `past`); `ADMIN_CANCEL_STATUS` = `cancelled_by_admin`, `ADMIN_CANCELLABLE_STATUSES` = `["active"]` (рішення Code Freeze #107, A1–A2).
 - **Константи:** `GRACE_PERIOD_MINUTES = 15` **[Гіпотеза]**; `PASSWORD_MIN_LENGTH = 8` (TA-14); `SESSION_COOKIE_NAME = "roomly_session"` **[Пропозиція]**.
 - **Коди помилок:** усі 18 кодів із [error_format.md](error_format.md) і їхні HTTP-статуси; тип тіла помилки `{ error: { code, message, details? } }`.
 - **Схеми Zod:**
@@ -617,14 +618,14 @@
   - `CreateRoomBody` — `name`, `capacity`, `building`, `floor`, `equipment`;
   - `UpdateRoomBody` — ті самі поля, необов'язкові, щонайменше одне;
   - `CreateSlotBody` — `startsAt`, `endsAt`.
-- **Типи відповідей:** `User`, `Room`, `Slot`, `AvailableSlot`, `Booking`, `AdminBooking`, `CheckInResult`, відповідь `health`; обгортки адмін-ендпоінтів §9: `AdminBookingListResponse` (`bookings`, `serverTime`), `SlotResponse` (`{ slot }`), `QrTokenResponse` (`roomId`, `roomName`, `qrToken`).
+- **Типи відповідей:** `User`, `Room`, `Slot`, `AvailableSlot`, `Booking`, `AdminBooking`, `CheckInResult`, відповідь `health`; обгортки адмін-ендпоінтів §9: `AdminBookingListResponse` (`bookings`, `serverTime`), `AdminBookingResponse` (`{ booking, serverTime }`), `SlotResponse` (`{ slot }`), `QrTokenResponse` (`roomId`, `roomName`, `qrToken`).
 
 ## 12. Що команда має підтвердити
 
 У порядку впливу на реалізацію:
 
-1. **G1/Q04** — бронювання слота, що вже почався, і дедлайн для нього: визначає `SLOT_NOT_BOOKABLE`, функцію дедлайну й корисність `releasedByAutoCancel`.
-2. **G2/Q03, Q18** — `ADMIN_CANCEL_STATUS` і `ADMIN_CANCELLABLE_STATUSES`; від G2 також залежить, чи потрібне поле причини скасування.
+1. **G1/Q04** — закрито рішенням Code Freeze (#107, B1–B2): слот, що почався, бронюється до `endsAt`, дедлайн `min(момент бронювання + grace period, endsAt)`.
+2. **G2/Q03, Q18** — закрито рішенням Code Freeze (#107, A1–A2): `cancelled_by_admin`, скасовується лише `active`, поля причини немає.
 3. **Q01/G4** — межі вікна підтвердження, раннє підтвердження (**[Рішення команди]**: не дозволене, до `startsAt` — `CHECK_IN_TOO_EARLY`), визначальний момент.
 4. **Q12** — класифікація `upcoming`/`past`.
 5. **Машинні значення й назви [Пропозиція]:** статуси, ролі, `result`, `scope`, cookie `roomly_session`, змінні seed `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_NAME`.
