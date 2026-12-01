@@ -603,6 +603,7 @@
 
 Без коду; перелік для кроку 4.4.
 
+- **Стан реалізації:** значення `cancelled_by_admin`, константи `ADMIN_CANCEL_STATUS`, `ADMIN_CANCELLABLE_STATUSES` і тип `AdminBookingResponse` ще не додані в `shared/`; їх додає issue #110 (рішення Code Freeze, #107).
 - **Значення:** `BOOKING_STATUSES` (`active`, `confirmed`, `cancelled_by_student`, `cancelled_by_admin`, `auto_cancelled`); `LIVE_BOOKING_STATUSES` (`active`, `confirmed`); `USER_ROLES` (`student`, `admin`); `CHECK_IN_RESULTS` (`confirmed`, `already_confirmed`); `BOOKING_SCOPES` (`upcoming`, `past`); `ADMIN_CANCEL_STATUS` = `cancelled_by_admin`, `ADMIN_CANCELLABLE_STATUSES` = `["active"]` (рішення Code Freeze #107, A1–A2).
 - **Константи:** `GRACE_PERIOD_MINUTES = 15` **[Гіпотеза]**; `PASSWORD_MIN_LENGTH = 8` (TA-14); `SESSION_COOKIE_NAME = "roomly_session"` **[Пропозиція]**.
 - **Коди помилок:** усі 18 кодів із [error_format.md](error_format.md) і їхні HTTP-статуси; тип тіла помилки `{ error: { code, message, details? } }`.
