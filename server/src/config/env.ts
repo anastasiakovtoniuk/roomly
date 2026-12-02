@@ -16,7 +16,21 @@ function resolveDatabaseUrl(raw: string): string {
 
 export const databaseUrl = resolveDatabaseUrl(process.env.DATABASE_URL ?? 'file:./prisma/dev.db');
 
-export const serverPort = Number(process.env.SERVER_PORT ?? 3000);
+// Порожнє значення означає типовий порт, як і відсутня змінна. Інше значення має бути цілим 1…65535:
+// інакше `Number()` дав би NaN чи 0, і сервер стартував би на випадковому порту або падав без пояснення.
+function resolvePort(raw: string | undefined): number {
+  const value = (raw ?? '').trim();
+  if (value === '') return 3000;
+  const port = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(port >= 1 && port <= 65535)) {
+    throw new Error(
+      `Некоректний SERVER_PORT: ${raw}. Потрібне ціле число від 1 до 65535, наприклад SERVER_PORT=3000.`,
+    );
+  }
+  return port;
+}
+
+export const serverPort = resolvePort(process.env.SERVER_PORT);
 
 // Часовий пояс університету (G9, Europe/Kyiv — [Гіпотеза]): у ньому рахується «дата» слота.
 // Порожнє значення означає типовий пояс, як і відсутня змінна. Невідома зона зупиняє запуск одразу, а не дає хибні дати в кожній відповіді.
