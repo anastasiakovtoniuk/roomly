@@ -237,8 +237,11 @@ describe('ліниве автоскасування (ADR-0006): виконуєт
 
     expect(res.status).toBe(200);
     expect(await statusOf(expired.id)).toBe('auto_cancelled');
-    // G1 варіант «а»: слот, що почався, не пропонується, тож позначка US-2.6 лишається false.
-    expect((res.body as AvailableSlotListResponse).slots).toEqual([]);
+    // Рішення Code Freeze B1, B3 (#107) замінило варіант «а» (раніше тут очікувався порожній список):
+    // звільнений автоскасуванням незавершений слот повертається з позначкою US-2.6.
+    expect((res.body as AvailableSlotListResponse).slots.map((s) => [s.id, s.releasedByAutoCancel])).toEqual([
+      [slot.id, true],
+    ]);
   });
 
   it('SYS-AC-02 перед дедлайном ліниве скасування нічого не змінює', async () => {

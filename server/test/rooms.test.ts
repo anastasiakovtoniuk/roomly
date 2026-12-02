@@ -360,7 +360,9 @@ describe('GET /api/rooms/:roomId/available-slots', () => {
     expect((rebooked.body as AvailableSlotListResponse).slots).toEqual([]);
   });
 
-  it('G1 варіант «а»: слот, що вже почався або завершився, не повертається', async () => {
+  // Рішення Code Freeze B1, B3 (#107) замінило варіант «а»: раніше тест очікував, що розпочатий слот
+  // не повертається; тепер він повертається до endsAt, а завершений — ні.
+  it('US-2.6 (B1, B3): розпочатий незавершений слот повертається, завершений — ні', async () => {
     const room = await createRoom();
     const ended = await createSlot(room.id, '2026-11-03T07:00:00.000Z');
     const running = await createSlot(room.id, '2026-11-03T08:00:00.000Z');
@@ -369,10 +371,42 @@ describe('GET /api/rooms/:roomId/available-slots', () => {
 
     const res = await availableSlots(cookie, room.id, '2026-11-03');
 
-    const ids = (res.body as AvailableSlotListResponse).slots.map((s) => s.id);
-    expect(ids).toEqual([upcoming.id]);
-    expect(ids).not.toContain(ended.id);
-    expect(ids).not.toContain(running.id);
+    const slots = (res.body as AvailableSlotListResponse).slots;
+    expect(slots.map((s) => s.id)).toEqual([running.id, upcoming.id]);
+    expect(slots.map((s) => s.id)).not.toContain(ended.id);
+    expect(slots.every((s) => !s.releasedByAutoCancel)).toBe(true);
+  });
+
+  it('US-2.6 (B1): рівно в endsAt слот уже не повертається', async () => {
+    const room = await createRoom();
+    const slot = await createSlot(room.id, '2026-11-03T08:00:00.000Z');
+    setClock(() => new Date('2026-11-03T09:00:00.000Z'));
+
+    const res = await availableSlots(cookie, room.id, '2026-11-03');
+
+    expect((res.body as AvailableSlotListResponse).slots.map((s) => s.id)).not.toContain(slot.id);
+  });
+
+  it('US-2.6 (B3): releasedByAutoCancel true лише за наявності auto_cancelled і відсутності живого бронювання', async () => {
+    setClock(() => new Date('2026-11-03T08:30:00.000Z'));
+    const room = await createRoom();
+    const released = await createSlot(room.id, '2026-11-03T08:00:00.000Z');
+    const releasedThenRebooked = await createSlot(room.id, '2026-11-03T09:00:00.000Z');
+    const cancelledByStudent = await createSlot(room.id, '2026-11-03T10:00:00.000Z');
+    const neverBooked = await createSlot(room.id, '2026-11-03T11:00:00.000Z');
+    await createBooking(released.id, 'auto_cancelled');
+    await createBooking(releasedThenRebooked.id, 'auto_cancelled');
+    await createBooking(releasedThenRebooked.id, 'active');
+    await createBooking(cancelledByStudent.id, 'cancelled_by_student');
+
+    const res = await availableSlots(cookie, room.id, '2026-11-03');
+
+    expect(res.status).toBe(200);
+    expect((res.body as AvailableSlotListResponse).slots.map((s) => [s.id, s.releasedByAutoCancel])).toEqual([
+      [released.id, true],
+      [cancelledByStudent.id, false],
+      [neverBooked.id, false],
+    ]);
   });
 
   it('US-2.4-AC-03 дата без вільних слотів — 200 і порожній список', async () => {

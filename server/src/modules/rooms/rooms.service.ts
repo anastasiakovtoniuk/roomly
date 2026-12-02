@@ -64,11 +64,12 @@ export async function getRoom(roomId: string): Promise<Room> {
   return toApiRoom(record);
 }
 
-// US-2.4: вільні слоти кімнати, що починаються в дату університету `date`.
-// Вільний (TA-11, BR-11, data_model.md §5): немає бронювання active/confirmed і слот ще не почався —
-// G1/Q04 варіант «а», рішення сценарію booking_flow.md; той самий варіант забороняє бронювати
-// розпочатий слот (SLOT_NOT_BOOKABLE), тож список і бронювання узгоджені.
-// Перед відповіддю виконується ліниве автоскасування (BR-5, ADR-0006).
+// US-2.4, US-2.6: вільні слоти кімнати, що починаються в дату університету `date`.
+// Вільний (TA-11, BR-11, data_model.md §5): немає бронювання active/confirmed і слот не завершився —
+// рішення Code Freeze B1, B3 (#107): розпочатий слот повертається до `endsAt`. Та сама межа
+// `endsAt > now` у createBooking (SLOT_NOT_BOOKABLE), тож список і бронювання узгоджені.
+// Перед відповіддю виконується ліниве автоскасування (BR-5, ADR-0006): прострочене `active` уже
+// `auto_cancelled`, тож звільнений ним слот повертається з позначкою.
 export async function listAvailableSlots(roomId: string, date: string): Promise<AvailableSlotListResponse> {
   const room = await prisma.room.findUnique({ where: { id: roomId }, select: { id: true } });
   if (!room) {
@@ -81,10 +82,19 @@ export async function listAvailableSlots(roomId: string, date: string): Promise<
   const records = await prisma.slot.findMany({
     where: {
       roomId,
-      startsAt: { gte: from, lt: to, gt: serverTime },
+      startsAt: { gte: from, lt: to },
+      endsAt: { gt: serverTime },
       bookings: { none: { status: { in: [...LIVE_BOOKING_STATUSES] } } },
     },
-    select: { id: true, roomId: true, startsAt: true, endsAt: true },
+    select: {
+      id: true,
+      roomId: true,
+      startsAt: true,
+      endsAt: true,
+      // Ознака для releasedByAutoCancel у тому самому запиті (G8: позначка, а не окремий запит).
+      // Живих бронювань у вибраних слотів немає за умовою вище, тож вистачає одного auto_cancelled.
+      bookings: { where: { status: 'auto_cancelled' }, select: { id: true }, take: 1 },
+    },
     orderBy: { startsAt: 'asc' },
   });
 
@@ -95,9 +105,8 @@ export async function listAvailableSlots(roomId: string, date: string): Promise<
       roomId: slot.roomId,
       startsAt: slot.startsAt.toISOString(),
       endsAt: slot.endsAt.toISOString(),
-      // US-2.6 поза обсягом (checkin_admin_flow.md, рішення 2): за G1/Q04 (а) слот, що почався, не
-      // повертається, а автоскасування настає лише після початку, тож позначка завжди false.
-      releasedByAutoCancel: false,
+      // US-2.6, B3: true, коли на слоті є auto_cancelled і немає живого бронювання; інакше false.
+      releasedByAutoCancel: slot.bookings.length > 0,
     }));
 
   return { roomId, date, serverTime: serverTime.toISOString(), slots };
