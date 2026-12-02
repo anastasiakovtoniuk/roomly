@@ -68,11 +68,17 @@ export function toApiBooking(record: BookingRecord): Booking {
   };
 }
 
-// Єдине місце обчислення дедлайну (BR-3, data_model.md §3.4). Розпочатий слот не бронюється
-// (G1/Q04 варіант «а», booking_flow.md), тож дедлайн завжди від початку слота. Якщо команда
-// обере варіант «б», змінюється лише ця функція.
-export function computeDeadline(slotStartsAt: Date): Date {
-  return new Date(slotStartsAt.getTime() + GRACE_PERIOD_MINUTES * 60 * 1000);
+const GRACE_PERIOD_MS = GRACE_PERIOD_MINUTES * 60 * 1000;
+
+// Єдине місце обчислення дедлайну (BR-3, data_model.md §3.4). Рішення Code Freeze B2 (#107):
+// бронювання, створене до початку слота, — `startsAt + grace period`; створене після початку
+// (B1: розпочатий незавершений слот бронюється) — `min(момент бронювання + grace period, endsAt)`,
+// мінімального залишку немає. `bookedAt` — серверний момент створення (clock.ts), не клієнтський.
+export function computeDeadline(slot: { startsAt: Date; endsAt: Date }, bookedAt: Date): Date {
+  if (bookedAt.getTime() < slot.startsAt.getTime()) {
+    return new Date(slot.startsAt.getTime() + GRACE_PERIOD_MS);
+  }
+  return new Date(Math.min(bookedAt.getTime() + GRACE_PERIOD_MS, slot.endsAt.getTime()));
 }
 
 // Порушення будь-якого унікального обмеження Booking. Єдине таке обмеження, крім id (UUID від Prisma),
@@ -87,14 +93,17 @@ export async function createBooking(userId: string, slotId: string): Promise<Boo
   const serverTime = now();
   await cancelExpiredBookings(serverTime);
 
-  const slot = await prisma.slot.findUnique({ where: { id: slotId }, select: { startsAt: true } });
+  const slot = await prisma.slot.findUnique({
+    where: { id: slotId },
+    select: { startsAt: true, endsAt: true },
+  });
   if (!slot) {
     throw new AppError('SLOT_NOT_FOUND', 'Слот не знайдено');
   }
-  // BR-11 і G1/Q04 варіант «а»: слот, що почався чи завершився, не бронюється. Межа та сама,
-  // що й у списку вільних слотів (rooms.service.ts: startsAt > now).
-  if (slot.startsAt.getTime() <= serverTime.getTime()) {
-    throw new AppError('SLOT_NOT_BOOKABLE', 'Слот уже почався або завершився');
+  // BR-11 і рішення Code Freeze B1 (#107): слот бронюється, поки не завершився (`endsAt > now`);
+  // рівно в `endsAt` уже ні. Межа та сама, що й у списку вільних слотів (rooms.service.ts).
+  if (slot.endsAt.getTime() <= serverTime.getTime()) {
+    throw new AppError('SLOT_NOT_BOOKABLE', 'Слот уже завершився');
   }
 
   // Вільність слота навмисно не перевіряється заздалегідь (TA-7): «перевірити → вставити»
@@ -106,7 +115,7 @@ export async function createBooking(userId: string, slotId: string): Promise<Boo
         userId,
         slotId,
         status: 'active',
-        deadline: computeDeadline(slot.startsAt),
+        deadline: computeDeadline(slot, serverTime),
         createdAt: serverTime,
       },
       select: BOOKING_FIELDS,
@@ -122,8 +131,8 @@ export async function createBooking(userId: string, slotId: string): Promise<Boo
 }
 
 // Q12 [Рішення команди] api_spec.md §7: upcoming — живий статус і слот ще не почався (US-4.2-AC-01);
-// past — усі інші власні, зокрема бронювання, що вже триває. Межа змінюється лише тут і та сама,
-// що в списку вільних слотів (startsAt > now).
+// past — усі інші власні, зокрема бронювання, що вже триває. Межа змінюється лише тут. Список вільних
+// слотів після рішення B1 (#107) показує й розпочаті слоти (`endsAt > now`), але `scope` не змінюється (B5).
 function upcomingWhere(at: Date): Prisma.BookingWhereInput {
   return { status: { in: [...LIVE_BOOKING_STATUSES] }, slot: { startsAt: { gt: at } } };
 }
