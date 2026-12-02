@@ -1,7 +1,10 @@
 // Синхронність .env.example з кодом і перевірка SERVER_PORT (#117, RP-03, RP-08). Без БД.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import type { UserConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createClientConfig } from '../../client/vite.config';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
@@ -83,8 +86,29 @@ function secretRulesMatched(value: string): string[] {
   return SECRET_RULES.filter((rule) => rule.test(value)).map((rule) => rule.name);
 }
 
-// Підміни змінних не повинні переходити між тестами файла.
-afterEach(() => vi.unstubAllEnvs());
+let tempDirs: string[] = [];
+
+function makeTempDir(): string {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'roomly-env-'));
+  tempDirs.push(dir);
+  return dir;
+}
+
+// Типові значення клієнта з виконаної конфігурації Vite (#120 зробив її виконуваною: createClientConfig).
+function clientDefaults(config: UserConfig) {
+  return {
+    port: config.server?.port,
+    proxy: (config.server?.proxy as Record<string, string> | undefined)?.['/api'],
+    timezone: config.define?.__APP_TIMEZONE__ as string | undefined,
+  };
+}
+
+// Підміни змінних і тимчасові папки не повинні переходити між тестами файла.
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  tempDirs = [];
+});
 
 describe('.env.example і код (RP-03, RP-08)', () => {
   it('RP-03: кожна змінна, яку читає код, є в .env.example', () => {
@@ -109,27 +133,35 @@ describe('.env.example і код (RP-03, RP-08)', () => {
     expect(template.get('CLIENT_PORT')).toBe('5173');
     expect(template.get('APP_TIMEZONE')).toBe('Europe/Kyiv');
 
+    // Intl повертає канонічну назву зони (у частині збірок ICU — `Europe/Kiev`), тож порівнюємо канонічні форми.
+    const canonicalZone = new Intl.DateTimeFormat('en-US', {
+      timeZone: template.get('APP_TIMEZONE'),
+    }).resolvedOptions().timeZone;
+
     // Сервер: порожні значення означають типові.
     vi.stubEnv('SERVER_PORT', '');
     vi.stubEnv('APP_TIMEZONE', '');
     const env = await loadEnvModule();
     expect(String(env.serverPort)).toBe(template.get('SERVER_PORT'));
-    // Intl повертає канонічну назву зони (у частині збірок ICU — `Europe/Kiev`), тож порівнюємо канонічні форми,
-    // а саме значення за замовчуванням звіряємо з джерелом.
-    const canonical = new Intl.DateTimeFormat('en-US', {
-      timeZone: template.get('APP_TIMEZONE'),
-    }).resolvedOptions().timeZone;
-    expect(env.appTimezone).toBe(canonical);
-    expect(readRepoFile('server/src/config/env.ts')).toMatch(
-      new RegExp(`process\\.env\\.APP_TIMEZONE \\|\\| '${template.get('APP_TIMEZONE')}'`),
-    );
+    expect(env.appTimezone).toBe(canonicalZone);
 
-    // Клієнт і тунель: типові значення записані в джерелі (конфігурацію Vite тут не виконуємо).
-    const vite = readRepoFile('client/vite.config.ts');
+    // Клієнт: виконуємо конфігурацію Vite без .env і з копією шаблону — результат має бути однаковим.
+    // loadEnv бере й process.env з пріоритетом над файлом, тож значення оболонки й vitest.config прибираємо.
+    for (const name of ['SERVER_PORT', 'CLIENT_PORT', 'APP_TIMEZONE', 'TUNNEL_DOMAIN'])
+      vi.stubEnv(name, undefined);
+    const withoutEnv = clientDefaults(createClientConfig('development', makeTempDir()));
+    const templateDir = makeTempDir();
+    copyFileSync(path.join(repoRoot, '.env.example'), path.join(templateDir, '.env'));
+    const fromTemplate = clientDefaults(createClientConfig('development', templateDir));
+    expect(withoutEnv).toEqual({
+      port: Number(template.get('CLIENT_PORT')),
+      proxy: `http://localhost:${template.get('SERVER_PORT')}`,
+      timezone: JSON.stringify(canonicalZone),
+    });
+    expect(fromTemplate).toEqual(withoutEnv);
+
+    // Тунель запускається під час імпорту, тож його типовий порт звіряємо з джерелом.
     const tunnel = readRepoFile('scripts/dev-tunnel.mjs');
-    expect(vite).toMatch(new RegExp(`env\\.SERVER_PORT \\?\\? '${template.get('SERVER_PORT')}'`));
-    expect(vite).toMatch(new RegExp(`env\\.CLIENT_PORT \\?\\? ${template.get('CLIENT_PORT')}\\b`));
-    expect(vite).toMatch(new RegExp(`env\\.APP_TIMEZONE \\|\\| '${template.get('APP_TIMEZONE')}'`));
     const tunnelDefaults = [...tunnel.matchAll(/process\.env\.CLIENT_PORT \?\? '(\d+)'/g)].map((m) => m[1]);
     expect(tunnelDefaults.length).toBeGreaterThan(0);
     expect(new Set(tunnelDefaults)).toEqual(new Set([template.get('CLIENT_PORT')]));
