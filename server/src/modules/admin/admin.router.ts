@@ -6,6 +6,7 @@ import {
   RoomIdParams,
   UpdateRoomBody,
   type AdminBookingListResponse,
+  type AdminBookingResponse,
   type CheckInResult,
   type QrTokenResponse,
   type RoomResponse,
@@ -68,5 +69,13 @@ adminRouter.get('/bookings', async (_req, res) => {
 adminRouter.post('/bookings/:bookingId/confirm', validate({ params: BookingIdParams }), async (req, res) => {
   const { bookingId } = req.params as BookingIdParams;
   const body: CheckInResult = await adminBookingsService.confirmBooking(bookingId, getAuthUser(req).id);
+  res.json(body);
+});
+
+// US-A.6: скасування адміністратором. Тіло порожнє; права — лише із сесії через adminRouter.use вище
+// (BR-15, BR-17): студент — 403 FORBIDDEN, гість — 401 UNAUTHENTICATED, без перевірок в обробнику.
+adminRouter.post('/bookings/:bookingId/cancel', validate({ params: BookingIdParams }), async (req, res) => {
+  const { bookingId } = req.params as BookingIdParams;
+  const body: AdminBookingResponse = await adminBookingsService.cancelBookingByAdmin(bookingId);
   res.json(body);
 });
