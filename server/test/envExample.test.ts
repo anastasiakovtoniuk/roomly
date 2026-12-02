@@ -83,6 +83,9 @@ function secretRulesMatched(value: string): string[] {
   return SECRET_RULES.filter((rule) => rule.test(value)).map((rule) => rule.name);
 }
 
+// Підміни змінних не повинні переходити між тестами файла.
+afterEach(() => vi.unstubAllEnvs());
+
 describe('.env.example і код (RP-03, RP-08)', () => {
   it('RP-03: кожна змінна, яку читає код, є в .env.example', () => {
     const template = parseEnvExample();
@@ -165,8 +168,6 @@ async function loadEnvModule() {
 }
 
 describe('SERVER_PORT (RP-03)', () => {
-  afterEach(() => vi.unstubAllEnvs());
-
   it.each(['abc', '70000', '0', '-1', '3000.5', '30 00'])(
     'RP-03: некоректний SERVER_PORT зупиняє запуск із назвою змінної (%s)',
     async (value) => {
