@@ -262,21 +262,22 @@ describe('POST /api/bookings — недоступний слот і валіда
   });
 
   // Рішення Code Freeze B1 (#107) замінило варіант «а»: розпочатий незавершений слот бронюється.
-  // Ці два тести раніше очікували SLOT_NOT_BOOKABLE; тепер — 201 і дедлайн за B2.
-  it('US-2.6 (B1, B2): слот, що починається саме зараз, бронюється — 201, deadline = початок + 15 хв', async () => {
+  // Ці два тести раніше очікували SLOT_NOT_BOOKABLE; тепер — 201 і дедлайн за B2. Момент рівно на
+  // startsAt не фіксується (code_freeze.md §6), тому перший тест — через хвилину після початку.
+  it('US-2.6 (B1, B2): слот, що почався хвилину тому (08:01), бронюється — 201, deadline = 08:16', async () => {
     const room = await createRoom();
     const slot = await createSlot(room.id, SLOT_START);
-    setClock(() => new Date(SLOT_START));
+    setClock(() => new Date('2026-11-03T08:01:00.000Z'));
 
     const res = await book(await studentCookie(), { slotId: slot.id });
 
     expect(res.status).toBe(201);
     const { booking } = res.body as BookingResponse;
     expect(booking.status).toBe('active');
-    expect(booking.deadline).toBe('2026-11-03T08:15:00.000Z');
+    expect(booking.deadline).toBe('2026-11-03T08:16:00.000Z');
     const stored = await bookingsOfSlot(slot.id);
     expect(stored).toHaveLength(1);
-    expect(stored[0]?.deadline.toISOString()).toBe('2026-11-03T08:15:00.000Z');
+    expect(stored[0]?.deadline.toISOString()).toBe('2026-11-03T08:16:00.000Z');
   });
 
   it('US-2.6 (B1, B2): слот, що вже почався (08:30), бронюється — 201, deadline = момент бронювання + 15 хв', async () => {
