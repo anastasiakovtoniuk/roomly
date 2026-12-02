@@ -537,7 +537,7 @@
 
 **Рішення** (**[Рішення команди]**, рішення Code Freeze #107, A1–A5; замінює «залежності від G2/Q03 і Q18»):
 
-- **`ADMIN_CANCEL_STATUS` = `"cancelled_by_admin"`** (G2/Q03, варіант (б)); статус фіксується в тестах (SYS-AC-04). **Стан реалізації:** обидві константи, значення в `BOOKING_STATUSES` і тип `AdminBookingResponse` у `shared/` ще не додані; їх додає issue #110 разом з ендпоінтом, а екран і підписи статусу — issue #112. До їх злиття контракт описує цільовий стан.
+- **`ADMIN_CANCEL_STATUS` = `"cancelled_by_admin"`** (G2/Q03, варіант (б)); статус фіксується в тестах (SYS-AC-04). **Стан реалізації:** обидві константи, значення в `BOOKING_STATUSES`, тип `AdminBookingResponse` і ендпоінт додано в issue #110; екран і оформлення статусу — issue #112.
 - **`ADMIN_CANCELLABLE_STATUSES` = `["active"]`** (Q18): скасовується будь-яке `active`, зокрема те, що вже триває; `confirmed` адміністратор не скасовує (BR-9). Повторне скасування — `BOOKING_STATUS_CONFLICT`.
 - **Конкурентність (Q02):** перше умовне оновлення виграє; хто програв, отримує `BOOKING_STATUS_CONFLICT` (скасування) або наявні відповіді check-in і ручного підтвердження. Поля причини й сповіщення немає.
 
@@ -603,7 +603,7 @@
 
 Без коду; перелік для кроку 4.4.
 
-- **Стан реалізації:** значення `cancelled_by_admin`, константи `ADMIN_CANCEL_STATUS`, `ADMIN_CANCELLABLE_STATUSES` і тип `AdminBookingResponse` ще не додані в `shared/`; їх додає issue #110 (рішення Code Freeze, #107).
+- **Стан реалізації:** значення `cancelled_by_admin`, константи `ADMIN_CANCEL_STATUS`, `ADMIN_CANCELLABLE_STATUSES` і тип `AdminBookingResponse` додано в `shared/` в issue #110 (рішення Code Freeze, #107).
 - **Значення:** `BOOKING_STATUSES` (`active`, `confirmed`, `cancelled_by_student`, `cancelled_by_admin`, `auto_cancelled`); `LIVE_BOOKING_STATUSES` (`active`, `confirmed`); `USER_ROLES` (`student`, `admin`); `CHECK_IN_RESULTS` (`confirmed`, `already_confirmed`); `BOOKING_SCOPES` (`upcoming`, `past`); `ADMIN_CANCEL_STATUS` = `cancelled_by_admin`, `ADMIN_CANCELLABLE_STATUSES` = `["active"]` (рішення Code Freeze #107, A1–A2).
 - **Константи:** `GRACE_PERIOD_MINUTES = 15` **[Гіпотеза]**; `PASSWORD_MIN_LENGTH = 8` (TA-14); `SESSION_COOKIE_NAME = "roomly_session"` **[Пропозиція]**.
 - **Коди помилок:** усі 18 кодів із [error_format.md](error_format.md) і їхні HTTP-статуси; тип тіла помилки `{ error: { code, message, details? } }`.
