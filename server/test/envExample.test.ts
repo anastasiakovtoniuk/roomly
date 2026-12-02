@@ -13,8 +13,8 @@ function readRepoFile(relative: string): string {
 function parseEnvExample(): Map<string, string> {
   const vars = new Map<string, string>();
   for (const line of readRepoFile('.env.example').split(/\r?\n/)) {
-    const match = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line.trim());
-    if (match) vars.set(match[1], match[2].trim().replace(/^"(.*)"$/, '$1'));
+    const [, name, value] = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line.trim()) ?? [];
+    if (name !== undefined && value !== undefined) vars.set(name, value.trim().replace(/^"(.*)"$/, '$1'));
   }
   return vars;
 }
@@ -54,9 +54,9 @@ function envVarsReadByCode(): Map<string, string[]> {
   for (const file of SCAN_ROOTS.flatMap(listCodeFiles)) {
     const source = readRepoFile(file);
     for (const pattern of ENV_READ_PATTERNS) {
-      for (const match of source.matchAll(pattern)) {
-        if (NOT_IN_TEMPLATE.has(match[1])) continue;
-        found.set(match[1], [...(found.get(match[1]) ?? []), file.replaceAll('\\', '/')]);
+      for (const [, name] of source.matchAll(pattern)) {
+        if (name === undefined || NOT_IN_TEMPLATE.has(name)) continue;
+        found.set(name, [...(found.get(name) ?? []), file.replaceAll('\\', '/')]);
       }
     }
   }
