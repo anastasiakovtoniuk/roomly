@@ -20,20 +20,29 @@ function fail(message) {
   process.exit(1);
 }
 
-// Тунель відкриває застосунок (разом з /api) в інтернет, а seed створює адміністратора з ADMIN_PASSWORD.
-// Пароль із шаблону .env.example публічний, тому за нього лише попереджаємо (запуск не блокуємо).
-// Seed не змінює пароль уже створеного адміністратора: після зміни .env користувача треба видалити в БД.
-function warnIfDefaultAdminPassword() {
+// Тунель відкриває застосунок (разом з /api) в інтернет, а seed створює адміністратора з ADMIN_PASSWORD
+// і демо-seed — демо-студента з DEMO_STUDENT_PASSWORD. Паролі з шаблону .env.example публічні, тому за
+// них лише попереджаємо (запуск не блокуємо). Seed не змінює пароль уже створеного користувача:
+// після зміни .env користувача треба видалити в БД.
+const PUBLIC_PASSWORDS = [
+  { variable: 'ADMIN_PASSWORD', who: 'адміністратор', user: 'admin' },
+  { variable: 'DEMO_STUDENT_PASSWORD', who: 'демо-студент', user: 'демо-студента' },
+];
+
+function warnIfDefaultPasswords() {
   const example = path.join(root, '.env.example');
   if (!existsSync(example)) return;
-  const match = /^ADMIN_PASSWORD="?([^"\r\n]*)"?\s*$/m.exec(readFileSync(example, 'utf8'));
-  if (match && process.env.ADMIN_PASSWORD === match[1]) {
-    console.warn(
-      '\nУВАГА: ADMIN_PASSWORD у .env дорівнює публічному паролю з .env.example. Поки тунель запущено, застосунок ' +
-        'доступний з інтернету, тож будь-хто, хто знає домен, може зайти як адміністратор.\n' +
-        'Змініть ADMIN_PASSWORD у .env. Якщо адміністратор уже створений, seed його не оновить: видаліть користувача ' +
-        'admin (npm run db:studio -w server) і перезапустіть, щоб seed створив його з новим паролем (див. README).\n',
-    );
+  const template = readFileSync(example, 'utf8');
+  for (const { variable, who, user } of PUBLIC_PASSWORDS) {
+    const match = new RegExp(`^${variable}="?([^"\\r\\n]*)"?\\s*$`, 'm').exec(template);
+    if (match && process.env[variable] === match[1]) {
+      console.warn(
+        `\nУВАГА: ${variable} у .env дорівнює публічному паролю з .env.example. Поки тунель запущено, застосунок ` +
+          `доступний з інтернету, тож будь-хто, хто знає домен, може зайти як ${who}.\n` +
+          `Змініть ${variable} у .env. Якщо користувач уже створений, seed його не оновить: видаліть ${user} ` +
+          '(npm run db:studio -w server) і перезапустіть, щоб seed створив його з новим паролем (див. README).\n',
+      );
+    }
   }
 }
 
@@ -59,7 +68,7 @@ if (process.argv.includes('--check')) {
       `ngrok знайдено, але \`ngrok version\` завершився з помилкою (${ngrok.error?.message ?? `код ${ngrok.status}`}).`,
     );
   }
-  warnIfDefaultAdminPassword();
+  warnIfDefaultPasswords();
   console.log(`Тунель: https://${domain} → http://localhost:${process.env.CLIENT_PORT ?? '5173'}`);
   process.exit(0);
 }
