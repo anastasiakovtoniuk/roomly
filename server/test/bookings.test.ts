@@ -261,22 +261,68 @@ describe('POST /api/bookings — недоступний слот і валіда
     expect(errorCode(res)).toBe('SLOT_NOT_FOUND');
   });
 
-  it('G1 варіант «а»: слот, що починається саме зараз, — 409 SLOT_NOT_BOOKABLE', async () => {
+  // Рішення Code Freeze B1 (#107) замінило варіант «а»: розпочатий незавершений слот бронюється.
+  // Ці два тести раніше очікували SLOT_NOT_BOOKABLE; тепер — 201 і дедлайн за B2.
+  it('US-2.6 (B1, B2): слот, що починається саме зараз, бронюється — 201, deadline = початок + 15 хв', async () => {
     const room = await createRoom();
     const slot = await createSlot(room.id, SLOT_START);
     setClock(() => new Date(SLOT_START));
 
     const res = await book(await studentCookie(), { slotId: slot.id });
 
-    expect(res.status).toBe(409);
-    expect(errorCode(res)).toBe('SLOT_NOT_BOOKABLE');
-    expect(await bookingsOfSlot(slot.id)).toHaveLength(0);
+    expect(res.status).toBe(201);
+    const { booking } = res.body as BookingResponse;
+    expect(booking.status).toBe('active');
+    expect(booking.deadline).toBe('2026-11-03T08:15:00.000Z');
+    const stored = await bookingsOfSlot(slot.id);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.deadline.toISOString()).toBe('2026-11-03T08:15:00.000Z');
   });
 
-  it('G1 варіант «а»: слот, що вже почався, — 409 SLOT_NOT_BOOKABLE', async () => {
+  it('US-2.6 (B1, B2): слот, що вже почався (08:30), бронюється — 201, deadline = момент бронювання + 15 хв', async () => {
     const room = await createRoom();
     const slot = await createSlot(room.id, SLOT_START);
     setClock(() => new Date('2026-11-03T08:30:00.000Z'));
+
+    const res = await book(await studentCookie(), { slotId: slot.id });
+
+    expect(res.status).toBe(201);
+    const { booking } = res.body as BookingResponse;
+    expect(booking.status).toBe('active');
+    expect(booking.createdAt).toBe('2026-11-03T08:30:00.000Z');
+    expect(booking.deadline).toBe('2026-11-03T08:45:00.000Z');
+    const stored = await bookingsOfSlot(slot.id);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.deadline.toISOString()).toBe('2026-11-03T08:45:00.000Z');
+  });
+
+  it('US-2.6 (B2): залишок слота менший за 15 хв (08:50) — deadline дорівнює endsAt', async () => {
+    const room = await createRoom();
+    const slot = await createSlot(room.id, SLOT_START);
+    setClock(() => new Date('2026-11-03T08:50:00.000Z'));
+
+    const res = await book(await studentCookie(), { slotId: slot.id });
+
+    expect(res.status).toBe(201);
+    expect((res.body as BookingResponse).booking.deadline).toBe('2026-11-03T09:00:00.000Z');
+  });
+
+  it('US-2.6 (B1): за мить до endsAt слот ще бронюється, deadline = endsAt', async () => {
+    const room = await createRoom();
+    const slot = await createSlot(room.id, SLOT_START);
+    setClock(() => new Date('2026-11-03T08:59:59.999Z'));
+
+    const res = await book(await studentCookie(), { slotId: slot.id });
+
+    expect(res.status).toBe(201);
+    expect((res.body as BookingResponse).booking.deadline).toBe('2026-11-03T09:00:00.000Z');
+    expect(await bookingsOfSlot(slot.id)).toHaveLength(1);
+  });
+
+  it('US-2.6 (B1): рівно в endsAt слот уже не бронюється — 409 SLOT_NOT_BOOKABLE', async () => {
+    const room = await createRoom();
+    const slot = await createSlot(room.id, SLOT_START);
+    setClock(() => new Date('2026-11-03T09:00:00.000Z'));
 
     const res = await book(await studentCookie(), { slotId: slot.id });
 
