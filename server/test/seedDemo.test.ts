@@ -1,9 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
-import { DEMO_ROOMS, DEMO_SLOT_HOURS, DEMO_DAYS_AHEAD, seedDemo } from '../prisma/seed-demo';
+import request from 'supertest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MeResponse } from '@roomly/shared';
+import {
+  DEMO_DAYS_AHEAD,
+  DEMO_ROOMS,
+  DEMO_SLOT_HOURS,
+  demoStudentFromEnv,
+  formatSeedDemoSummary,
+  seedDemo,
+  type DemoStudent,
+} from '../prisma/seed-demo';
+import { createApp } from '../src/app';
 import { prisma } from '../src/db/prisma';
 import { resetClock, setClock } from '../src/lib/clock';
 import { localDateTimeToUtc, toLocalDate } from '../src/lib/localDate';
+import { sessionCookieFrom } from './helpers/auth';
+import { createBookingRow } from './helpers/factories';
 
 afterEach(() => {
   resetClock();
@@ -80,8 +93,7 @@ describe('демо-seed (data_model.md §8, issue #9)', () => {
     expect(new Set(slots.map((s) => toLocalDate(s.startsAt)))).toEqual(new Set(DEMO_DATES));
 
     // Бронювань демо-seed не створює. Загальні лічильники користувачів і бронювань тут не годяться:
-    // інші файли тестів паралельно пишуть у ту саму тестову базу. Користувачів seedDemo не торкається
-    // зовсім — він працює лише з таблицями Room і Slot.
+    // інші файли тестів пишуть у ту саму тестову базу. Демо-студента (#116) перевіряє окремий блок нижче.
     expect(await prisma.booking.count({ where: { slot: { roomId: { in: rooms.map((r) => r.id) } } } })).toBe(
       0,
     );
@@ -123,5 +135,143 @@ describe('демо-seed (data_model.md §8, issue #9)', () => {
     expect(onNewDate.map((s) => s.startsAt.toISOString())).not.toContain('2026-11-06T07:00:00.000Z');
     expect(onNewDate.map((s) => s.startsAt.toISOString())).not.toContain('2026-11-06T08:00:00.000Z');
     expect(onNewDate).toHaveLength(DEMO_SLOT_HOURS.length - 2 + 1);
+  });
+});
+
+// Issue #116, [Пропозиція] P2 (code_freeze.md): демо-студент. Кожен тест передає власну пошту, бо тестова
+// база спільна й не очищується; кімнати там, де вони не потрібні, не передаються (`[]`).
+describe('демо-студент (P2, issue #116)', () => {
+  const app = createApp();
+  const NOW = new Date('2026-11-02T10:30:00.000Z');
+  const PASSWORD = 'demo-student-pass';
+
+  function uniqueStudent(): DemoStudent {
+    const fromEnv = demoStudentFromEnv({
+      DEMO_STUDENT_EMAIL: `  Demo-${randomUUID()}@Example.COM `,
+      DEMO_STUDENT_PASSWORD: PASSWORD,
+      DEMO_STUDENT_NAME: ' Демо Студент ',
+    });
+    if (!('student' in fromEnv)) throw new Error('Студента не прочитано зі змінних');
+    return fromEnv.student;
+  }
+
+  it('RP-02: змінні DEMO_STUDENT_* нормалізуються, відсутні перелічуються, закороткий пароль — помилка', () => {
+    const student = uniqueStudent();
+    expect(student.email).toBe(student.email.trim().toLowerCase());
+    expect(student.email).toMatch(/^demo-[0-9a-f-]+@example\.com$/);
+    expect(student.name).toBe('Демо Студент');
+
+    expect(demoStudentFromEnv({})).toEqual({
+      missing: ['DEMO_STUDENT_EMAIL', 'DEMO_STUDENT_PASSWORD', 'DEMO_STUDENT_NAME'],
+    });
+    expect(demoStudentFromEnv({ DEMO_STUDENT_EMAIL: 'a@example.com', DEMO_STUDENT_NAME: '  ' })).toEqual({
+      missing: ['DEMO_STUDENT_PASSWORD', 'DEMO_STUDENT_NAME'],
+    });
+    expect(() =>
+      demoStudentFromEnv({
+        DEMO_STUDENT_EMAIL: 'a@example.com',
+        DEMO_STUDENT_PASSWORD: 'short',
+        DEMO_STUDENT_NAME: 'Демо',
+      }),
+    ).toThrow(/DEMO_STUDENT_PASSWORD/);
+  });
+
+  it('RP-02: демо-студент створюється з роллю student і входить через POST /api/auth/login', async () => {
+    const student = uniqueStudent();
+
+    const result = await seedDemo([], student);
+
+    expect(result).toMatchObject({ studentsCreated: 1, studentsExisting: 0, studentsSkipped: 0 });
+    expect(result.studentEmail).toBe(student.email);
+    const stored = await prisma.user.findUniqueOrThrow({ where: { email: student.email } });
+    expect(stored.role).toBe('student');
+    expect(stored.name).toBe('Демо Студент');
+    expect(stored.passwordHash).not.toBe(PASSWORD);
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: student.email, password: PASSWORD });
+    expect(login.status).toBe(200);
+    expect((login.body as MeResponse).user).toMatchObject({ email: student.email, role: 'student' });
+    expect(sessionCookieFrom(login)).toMatch(/^roomly_session=/);
+  });
+
+  it('RP-04: повторний seed не дублює демо-студента й не змінює його', async () => {
+    const student = uniqueStudent();
+    await seedDemo([], student);
+    const before = await prisma.user.findUniqueOrThrow({ where: { email: student.email } });
+
+    const result = await seedDemo([], { ...student, name: 'Інше ім’я', password: 'other-password' });
+
+    expect(result).toMatchObject({ studentsCreated: 0, studentsExisting: 1 });
+    expect(await prisma.user.count({ where: { email: student.email } })).toBe(1);
+    const after = await prisma.user.findUniqueOrThrow({ where: { email: student.email } });
+    expect(after).toEqual(before);
+  });
+
+  it('RP-04: наявного користувача з тією ж поштою seed не змінює (ім’я, роль, хеш)', async () => {
+    const student = uniqueStudent();
+    const existing = await prisma.user.create({
+      data: { email: student.email, name: 'Наявний', role: 'admin', passwordHash: 'existing-hash' },
+    });
+
+    const result = await seedDemo([], student);
+
+    expect(result).toMatchObject({ studentsCreated: 0, studentsExisting: 1 });
+    expect(await prisma.user.findUniqueOrThrow({ where: { email: student.email } })).toEqual(existing);
+  });
+
+  it('RP-04: seed не видаляє наявних бронювань і не створює нових', async () => {
+    const booking = await createBookingRow('active');
+    const countBefore = await prisma.booking.count();
+    setClock(() => NOW);
+
+    await seedDemo(
+      DEMO_ROOMS.map((room) => ({ ...room, name: `seed-booking ${randomUUID()} ${room.name}` })),
+      uniqueStudent(),
+    );
+
+    expect(await prisma.booking.count()).toBe(countBefore);
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(stored.status).toBe('active');
+    expect(stored.cancelledAt).toBeNull();
+  });
+
+  it('RP-02: без змінних DEMO_STUDENT_* seed пропускає студента й не падає, кімнати й слоти створено', async () => {
+    setClock(() => NOW);
+    const rooms = DEMO_ROOMS.map((room) => ({
+      ...room,
+      name: `seed-no-student ${randomUUID()} ${room.name}`,
+    }));
+
+    const result = await seedDemo(rooms, null);
+
+    expect(result).toMatchObject({
+      roomsCreated: DEMO_ROOMS.length,
+      studentsCreated: 0,
+      studentsExisting: 0,
+      studentsSkipped: 1,
+      studentEmail: null,
+    });
+    expect(result.slotsCreated).toBeGreaterThan(0);
+    expect(formatSeedDemoSummary(result)).toContain('демо-студента пропущено');
+  });
+
+  it('RP-08: вивід seed (підказки й підсумок) не містить пароля демо-студента', async () => {
+    const student = uniqueStudent();
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      logged.push(args.map(String).join(' '));
+    });
+    try {
+      const created = await seedDemo([], student);
+      const repeated = await seedDemo([], student);
+      logged.push(formatSeedDemoSummary(created), formatSeedDemoSummary(repeated));
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(logged.join('\n')).toContain(student.email);
+    for (const line of logged) expect(line).not.toContain(PASSWORD);
   });
 });
