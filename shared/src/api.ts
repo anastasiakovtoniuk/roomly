@@ -101,6 +101,12 @@ export interface AdminBookingListResponse {
   serverTime: string;
 }
 
+// POST /api/admin/bookings/:bookingId/cancel (US-A.6)
+export interface AdminBookingResponse {
+  booking: AdminBooking;
+  serverTime: string;
+}
+
 // POST /api/admin/rooms/:roomId/slots
 export interface SlotResponse {
   slot: Slot;
