@@ -367,10 +367,10 @@ describe('SYS-AC-07: конкурентні дії на реальній БД (A
     expect(row.cancelledAt?.toISOString()).toBe(IN_GRACE.toISOString());
   });
 
-  // Залежить від уточнення контракту: api_spec.md §9 мовчить про ліниве автоскасування в адмін-скасуванні
-  // (§1 перелічує читання, створення й підтвердження). Очікування — як у студентського скасування
-  // (рішення авторки матриці); якщо реалізація цього не робить, тест і мутацію (д) знімаємо.
-  it('SYS-AC-07, US-A.6-AC-01 (залежить від контракту): active після дедлайну до таймера — 409 currentStatus auto_cancelled', async () => {
+  // За [Пропозиція] в api_spec.md §9 (POST /api/admin/bookings/:bookingId/cancel): перед скасуванням сервер
+  // виконує ліниве автоскасування, як для студентського скасування й підтвердження. Якщо команда відхилить
+  // пропозицію, тест і мутацію (д) знімаємо разом.
+  it('SYS-AC-07, US-A.6-AC-01 ([Пропозиція] api_spec §9): active після дедлайну до таймера — 409 currentStatus auto_cancelled', async () => {
     const admin = await adminSession(app);
     const { booking } = await bookingFor((await createUser()).id, 'active', TODAY_START);
     setClock(() => AFTER_DEADLINE);

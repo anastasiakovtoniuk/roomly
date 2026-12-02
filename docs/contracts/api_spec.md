@@ -525,6 +525,8 @@
 
 Одне умовне оновлення: «перевести в `ADMIN_CANCEL_STATUS`, лише якщо поточний статус входить до `ADMIN_CANCELLABLE_STATUSES`», записати `cancelledAt`. Обидві константи — у `shared/`.
 
+Перед умовним оновленням сервер виконує ліниве автоскасування («скасувати прострочені», як для скасування студентом і підтвердження), тож `active` з минулим дедлайном отримує `409 BOOKING_STATUS_CONFLICT` з `details.currentStatus: "auto_cancelled"` **[Пропозиція]**.
+
 **200 OK** — `{ "booking": AdminBooking, "serverTime": "…" }` (тип `AdminBookingResponse`); у `booking.status` — `cancelled_by_admin`.
 
 | HTTP | Код помилки | Коли |
