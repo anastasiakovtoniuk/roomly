@@ -64,7 +64,7 @@ describe('демо-seed (data_model.md §8, issue #9)', () => {
   it('створює кімнати з різними корпусами, поверхами, місткістю й обладнанням і слоти лише в майбутньому', async () => {
     setClock(() => NOW);
 
-    const result = await seedDemo(TEST_ROOMS);
+    const result = await seedDemo(TEST_ROOMS, null);
 
     expect(result.roomsCreated).toBe(DEMO_ROOMS.length);
     expect(result.roomsExisting).toBe(0);
@@ -104,7 +104,7 @@ describe('демо-seed (data_model.md §8, issue #9)', () => {
     const roomIds = await demoRoomIds();
     const slotsBefore = await prisma.slot.count({ where: { roomId: { in: roomIds } } });
 
-    const result = await seedDemo(TEST_ROOMS);
+    const result = await seedDemo(TEST_ROOMS, null);
 
     expect(result).toMatchObject({ roomsCreated: 0, roomsExisting: DEMO_ROOMS.length, slotsCreated: 0 });
     expect(await demoRoomIds()).toHaveLength(DEMO_ROOMS.length);
@@ -123,7 +123,7 @@ describe('демо-seed (data_model.md §8, issue #9)', () => {
     });
     setClock(() => new Date(NOW.getTime() + 24 * 60 * 60 * 1000));
 
-    const result = await seedDemo(TEST_ROOMS);
+    const result = await seedDemo(TEST_ROOMS, null);
 
     expect(result.roomsCreated).toBe(0);
     // Нова дата 06.11: повний день у кожній кімнаті, крім двох слотів, що перетинаються.
@@ -219,6 +219,24 @@ describe('демо-студент (P2, issue #116)', () => {
 
     expect(result).toMatchObject({ studentsCreated: 0, studentsExisting: 1 });
     expect(await prisma.user.findUniqueOrThrow({ where: { email: student.email } })).toEqual(existing);
+  });
+
+  // Два seed одночасно на реальній БД (без підміни Prisma): обидва не знаходять користувача, а другий
+  // create порушує унікальність пошти (P2002). Це має бути «уже існує», а не падіння запуску.
+  it('RP-04: два паралельні seed з тим самим студентом — обидва без помилки, у БД один незмінений користувач', async () => {
+    const student = uniqueStudent();
+
+    const results = await Promise.all([seedDemo([], student), seedDemo([], student)]);
+
+    expect(results.map((r) => r.studentsCreated).sort()).toEqual([0, 1]);
+    expect(results.map((r) => r.studentsExisting).sort()).toEqual([0, 1]);
+    const users = await prisma.user.findMany({ where: { email: student.email } });
+    expect(users).toHaveLength(1);
+    expect(users[0]).toMatchObject({ role: 'student', name: 'Демо Студент' });
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: student.email, password: PASSWORD });
+    expect(login.status).toBe(200);
   });
 
   it('RP-04: seed не видаляє наявних бронювань і не створює нових', async () => {
