@@ -9,10 +9,17 @@ describe('Відображення власних бронювань на клі
     expect(bookingStatusLabel('confirmed')).toBe('Підтверджене');
     expect(bookingStatusLabel('cancelled_by_student')).toBe('Скасовано студентом');
     expect(bookingStatusLabel('auto_cancelled')).toBe('Автоскасоване');
+    expect(bookingStatusLabel('cancelled_by_admin')).toBe('Скасовано адміністратором');
     for (const status of BOOKING_STATUSES) {
       expect(bookingStatusLabel(status)).not.toBe('Статус невідомий');
       expect(bookingStatusTone(status)).not.toBe('unknown');
     }
+  });
+
+  it('US-A.6: «Скасовано адміністратором» оформлено як скасоване, а не як автоскасоване', () => {
+    expect(bookingStatusTone('cancelled_by_admin')).toBe(bookingStatusTone('cancelled_by_student'));
+    expect(bookingStatusTone('cancelled_by_admin')).not.toBe(bookingStatusTone('auto_cancelled'));
+    expect(canCancelBooking('cancelled_by_admin')).toBe(false);
   });
 
   it('US-X.3-AC-01: невідомий статус показується нейтрально, зокрема службові ключі об’єкта', () => {
@@ -24,7 +31,14 @@ describe('Відображення власних бронювань на клі
 
   it('US-4.3-AC-01: кнопка скасування доступна лише для активного бронювання', () => {
     expect(canCancelBooking('active')).toBe(true);
-    for (const status of ['confirmed', 'cancelled_by_student', 'auto_cancelled', 'pending', '']) {
+    for (const status of [
+      'confirmed',
+      'cancelled_by_student',
+      'cancelled_by_admin',
+      'auto_cancelled',
+      'pending',
+      '',
+    ]) {
       expect(canCancelBooking(status), status).toBe(false);
     }
   });

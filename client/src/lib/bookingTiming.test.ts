@@ -23,7 +23,12 @@ function booking(id: string, status: BookingStatus, startsAt = START, hours = 1)
 }
 
 const DURING = START + 5 * 60_000;
-const NOT_ACTIVE: BookingStatus[] = ['confirmed', 'cancelled_by_student', 'auto_cancelled'];
+const NOT_ACTIVE: BookingStatus[] = [
+  'confirmed',
+  'cancelled_by_student',
+  'cancelled_by_admin',
+  'auto_cancelled',
+];
 
 describe('Повідомлення на початку бронювання', () => {
   it('US-5.4-AC-01: є для активного бронювання, що почалося', () => {
@@ -69,6 +74,18 @@ describe('Секції «Активні» й «Минулі» (рішення 5)
 
     expect(ongoing.map((b) => b.id)).toEqual(['active', 'confirmed']);
     expect(past.map((b) => b.id)).toEqual(['auto', 'cancelled', 'ended']);
+  });
+
+  it('US-X.3-AC-01, US-A.6: cancelled_by_admin — у «Минулих», без нагадування й повідомлення про початок', () => {
+    const during = booking('admin-during', 'cancelled_by_admin');
+    const soon = booking('admin-soon', 'cancelled_by_admin', DURING + 2 * HOUR);
+
+    const { ongoing, past } = splitStartedBookings([during], DURING);
+
+    expect(ongoing).toEqual([]);
+    expect(past.map((b) => b.id)).toEqual(['admin-during']);
+    expect(isStartNoticeDue(during, DURING)).toBe(false);
+    expect(isReminderDue(soon, DURING)).toBe(false);
   });
 
   it('US-X.3-AC-01: жодне бронювання не потрапляє у дві секції й не губиться', () => {

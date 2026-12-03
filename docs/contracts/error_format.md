@@ -74,9 +74,9 @@
 | --- | --- | --- | --- | --- |
 | `EMAIL_ALREADY_REGISTERED` | 409 | Нормалізована пошта вже існує | `POST /api/auth/register` | BR-14, US-1.2 |
 | `SLOT_ALREADY_BOOKED` | 409 | У слота є живе бронювання, зокрема порушення часткового обмеження BR-1 у сховищі | `POST /api/bookings` | BR-1, TA-7, US-3.4, SYS-AC-06 |
-| `SLOT_NOT_BOOKABLE` | 409 | Слот завершився; за варіанта G1 (а) — почався | `POST /api/bookings` | BR-11, G1/Q04 |
+| `SLOT_NOT_BOOKABLE` | 409 | Слот завершився; слот, що почався, але не завершився, бронюється (рішення Code Freeze #107, B1; замінює «за варіанта G1 (а) — почався») | `POST /api/bookings` | BR-11, G1/Q04 |
 | `SLOT_OVERLAP` | 409 | Новий слот перетинається з наявним слотом кімнати | `POST /api/admin/rooms/:roomId/slots` | BR-13, G7/Q10 |
-| `BOOKING_STATUS_CONFLICT` | 409 | Статус бронювання не дозволяє дію; `details.currentStatus` обов'язкове | `POST /api/bookings/:bookingId/cancel`, `POST /api/admin/bookings/:bookingId/cancel`, `POST /api/admin/bookings/:bookingId/confirm` | BR-6, BR-7, BR-9, FB-1, Q02, Q07, Q18 |
+| `BOOKING_STATUS_CONFLICT` | 409 | Статус бронювання не дозволяє дію (зокрема скасування адміністратором для не-`active`, рішення Code Freeze #107, A2); `details.currentStatus` обов'язкове | `POST /api/bookings/:bookingId/cancel`, `POST /api/admin/bookings/:bookingId/cancel`, `POST /api/admin/bookings/:bookingId/confirm` | BR-6, BR-7, BR-9, FB-1, Q02, Q07, Q18 |
 
 ### Підтвердження
 
