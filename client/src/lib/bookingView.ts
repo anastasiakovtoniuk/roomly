@@ -12,6 +12,8 @@ const STATUS_LABELS: Readonly<Record<BookingStatus, string>> = {
   active: 'Активне',
   confirmed: 'Підтверджене',
   cancelled_by_student: 'Скасовано студентом',
+  // Мінімальний підпис, щоб клієнт знав усі статуси shared/ (#110); оформлення й екрани — #112.
+  cancelled_by_admin: 'Скасовано адміністратором',
   auto_cancelled: 'Автоскасоване',
 };
 
@@ -22,6 +24,7 @@ const STATUS_TONES: Readonly<Record<BookingStatus, BookingStatusTone>> = {
   active: 'active',
   confirmed: 'confirmed',
   cancelled_by_student: 'cancelled',
+  cancelled_by_admin: 'cancelled',
   auto_cancelled: 'autoCancelled',
 };
 
