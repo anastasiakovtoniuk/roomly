@@ -35,7 +35,17 @@
   color: var(--color-error);
 }
 
+/* Дві дії одного рівня, як у деталях бронювання (#78): незворотне скасування окреслене червоним. */
+.cardActions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 .confirm {
   width: 100%;
+}
+
+.cancelBox {
   margin-top: 1rem;
 }
