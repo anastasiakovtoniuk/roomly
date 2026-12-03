@@ -21,7 +21,8 @@
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify:quickstart": "node scripts/verify-quickstart.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
