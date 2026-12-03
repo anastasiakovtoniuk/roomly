@@ -4,7 +4,7 @@
 // `node scripts/dev-tunnel.mjs --check` лише перевіряє налаштування (запускається перед стартом).
 // Без прапорця запускає `ngrok http` на порт клієнта зі статичним доменом з `.env`.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -95,4 +95,14 @@ function main() {
 }
 
 // Тест імпортує resolveClientPort, тож тунель і читання .env запускаються лише при прямому запуску скрипта.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// realpath з обох боків: у папці за символьним посиланням (macOS, Linux) argv[1] містить посилання, а
+// import.meta.url — реальний шлях, і без цього скрипт мовчки нічого б не робив.
+function isRunDirectly() {
+  try {
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isRunDirectly()) main();
