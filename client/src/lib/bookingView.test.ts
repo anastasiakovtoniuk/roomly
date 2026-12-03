@@ -16,6 +16,12 @@ describe('Відображення власних бронювань на клі
     }
   });
 
+  it('US-A.6: «Скасовано адміністратором» оформлено як скасоване, а не як автоскасоване', () => {
+    expect(bookingStatusTone('cancelled_by_admin')).toBe(bookingStatusTone('cancelled_by_student'));
+    expect(bookingStatusTone('cancelled_by_admin')).not.toBe(bookingStatusTone('auto_cancelled'));
+    expect(canCancelBooking('cancelled_by_admin')).toBe(false);
+  });
+
   it('US-X.3-AC-01: невідомий статус показується нейтрально, зокрема службові ключі об’єкта', () => {
     for (const status of ['pending', '', 'toString', '__proto__']) {
       expect(bookingStatusLabel(status), status).toBe('Статус невідомий');

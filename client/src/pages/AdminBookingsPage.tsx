@@ -1,34 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AdminBooking } from '@roomly/shared';
-import { confirmBooking, listAdminBookings } from '../api/adminBookings';
+import { cancelBooking, confirmBooking, listAdminBookings } from '../api/adminBookings';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Loader } from '../components/Loader';
 import {
+  adminCancelFailure,
+  adminCancelSuccess,
+  canCancelByAdmin,
   canConfirmManually,
   confirmedByLabel,
   manualConfirmFailure,
   manualConfirmSuccess,
-  type ManualConfirmOutcome,
+  type AdminActionOutcome,
 } from '../lib/adminBookings';
 import { bookingStatusLabel, bookingStatusTone } from '../lib/bookingView';
 import { formatDate, formatTime } from '../lib/dateTime';
+import { useFocusRequest } from '../lib/useFocusRequest';
 import bookingStyles from './Bookings.module.css';
 import styles from './AdminBookingsPage.module.css';
 
 type ListState =
   { kind: 'loading' } | { kind: 'ready'; bookings: AdminBooking[] } | { kind: 'error'; error: unknown };
 
-// /admin/bookings: усі бронювання зі статусами (US-A.5) і ручне підтвердження (US-A.7).
-// Чи відкрите вікно, вирішує сервер; після будь-якої відповіді список перечитується з сервера.
+type AdminAction = 'confirm' | 'cancel';
+
+// /admin/bookings: усі бронювання зі статусами (US-A.5), ручне підтвердження (US-A.7) і скасування
+// адміністратором (US-A.6). Чи можна виконати дію, вирішує сервер; після відповіді список
+// перечитується з сервера.
 export function AdminBookingsPage() {
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [version, setVersion] = useState(0);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<{ bookingId: string; result: ManualConfirmOutcome } | null>(null);
-  // Синхронний замок: другий запит підтвердження не надсилається, поки триває перший.
-  const confirmLock = useRef(false);
+  const [pending, setPending] = useState<{ bookingId: string; action: AdminAction } | null>(null);
+  // Скасування незворотне: спершу питаємо підтвердження (двокроковий патерн, як у деталях бронювання).
+  const [askCancelId, setAskCancelId] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<{ bookingId: string; result: AdminActionOutcome } | null>(null);
+  // Синхронний замок: поки триває одна дія, друга (або повторна) не надсилається.
+  const actionLock = useRef(false);
   const pageVersion = useRef(0);
+  const requestFocus = useFocusRequest();
 
   useEffect(() => {
     return () => {
@@ -54,24 +64,48 @@ export function AdminBookingsPage() {
     setVersion((value) => value + 1);
   }
 
-  async function handleConfirm(booking: AdminBooking) {
-    if (confirmLock.current || !canConfirmManually(booking.status)) return;
-    confirmLock.current = true;
+  async function runAction(
+    booking: AdminBooking,
+    action: AdminAction,
+    request: () => Promise<AdminActionOutcome>,
+  ) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     const page = pageVersion.current;
-    setConfirmingId(booking.id);
+    setPending({ bookingId: booking.id, action });
     setOutcome(null);
-    let result: ManualConfirmOutcome;
+    let result: AdminActionOutcome;
     try {
-      result = manualConfirmSuccess(await confirmBooking(booking.id));
-    } catch (error) {
-      result = manualConfirmFailure(error);
+      result = await request();
     } finally {
-      confirmLock.current = false;
+      actionLock.current = false;
     }
     if (page !== pageVersion.current) return;
-    setConfirmingId(null);
+    setPending(null);
+    setAskCancelId(null);
     setOutcome({ bookingId: booking.id, result });
+    requestFocus(() => document.getElementById(outcomeId(booking.id)));
     if (result.refresh) refresh();
+  }
+
+  function handleConfirm(booking: AdminBooking) {
+    if (!canConfirmManually(booking.status)) return;
+    void runAction(booking, 'confirm', () =>
+      confirmBooking(booking.id).then(manualConfirmSuccess, manualConfirmFailure),
+    );
+  }
+
+  function handleCancel(booking: AdminBooking) {
+    if (!canCancelByAdmin(booking.status)) return;
+    void runAction(booking, 'cancel', () =>
+      cancelBooking(booking.id).then(adminCancelSuccess, adminCancelFailure),
+    );
+  }
+
+  function askCancel(booking: AdminBooking) {
+    setOutcome(null);
+    setAskCancelId(booking.id);
+    requestFocus(() => document.getElementById(cancelConfirmId(booking.id)));
   }
 
   return (
@@ -80,7 +114,8 @@ export function AdminBookingsPage() {
         <p className={bookingStyles.eyebrow}>Адміністрування</p>
         <h1>Усі бронювання</h1>
         <p className={bookingStyles.intro}>
-          Бронювання всіх студентів, нові зверху. Активне бронювання можна підтвердити вручну до дедлайну.
+          Бронювання всіх студентів, нові зверху. Активне бронювання можна підтвердити вручну до дедлайну або
+          скасувати.
         </p>
       </header>
 
@@ -102,6 +137,8 @@ export function AdminBookingsPage() {
           {list.bookings.map((booking) => {
             const byLabel = booking.status === 'confirmed' ? confirmedByLabel(booking.confirmedBy) : null;
             const bookingOutcome = outcome?.bookingId === booking.id ? outcome.result : null;
+            const busy = pending !== null;
+            const asking = askCancelId === booking.id && canCancelByAdmin(booking.status);
             return (
               <li key={booking.id} className={bookingStyles.card}>
                 <div className={bookingStyles.cardHead}>
@@ -128,6 +165,8 @@ export function AdminBookingsPage() {
 
                 {bookingOutcome && (
                   <p
+                    id={outcomeId(booking.id)}
+                    tabIndex={-1}
                     className={bookingOutcome.tone === 'ok' ? styles.ok : styles.error}
                     role={bookingOutcome.tone === 'ok' ? 'status' : 'alert'}
                   >
@@ -135,15 +174,65 @@ export function AdminBookingsPage() {
                   </p>
                 )}
 
-                {canConfirmManually(booking.status) && (
-                  <button
-                    type="button"
-                    className={styles.confirm}
-                    disabled={confirmingId !== null}
-                    onClick={() => void handleConfirm(booking)}
+                {!asking && (canConfirmManually(booking.status) || canCancelByAdmin(booking.status)) && (
+                  <div className={styles.cardActions}>
+                    {canConfirmManually(booking.status) && (
+                      <button
+                        type="button"
+                        className={styles.confirm}
+                        disabled={busy}
+                        onClick={() => handleConfirm(booking)}
+                      >
+                        {pending?.bookingId === booking.id && pending.action === 'confirm'
+                          ? 'Підтверджуємо…'
+                          : 'Підтвердити вручну'}
+                      </button>
+                    )}
+                    {canCancelByAdmin(booking.status) && (
+                      <button
+                        type="button"
+                        className={bookingStyles.dangerOutline}
+                        disabled={busy}
+                        onClick={() => askCancel(booking)}
+                      >
+                        Скасувати бронювання
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {asking && (
+                  <div
+                    className={`${bookingStyles.confirmBox} ${styles.cancelBox}`}
+                    role="group"
+                    aria-label="Підтвердження скасування"
                   >
-                    {confirmingId === booking.id ? 'Підтверджуємо…' : 'Підтвердити вручну'}
-                  </button>
+                    <p>
+                      Скасувати бронювання студента {booking.student.name}? Студент побачить статус «Скасовано
+                      адміністратором». Дію не можна відмінити.
+                    </p>
+                    <div className={bookingStyles.actions}>
+                      <button
+                        id={cancelConfirmId(booking.id)}
+                        type="button"
+                        className={bookingStyles.danger}
+                        disabled={busy}
+                        onClick={() => handleCancel(booking)}
+                      >
+                        {pending?.bookingId === booking.id && pending.action === 'cancel'
+                          ? 'Скасовуємо…'
+                          : 'Так, скасувати'}
+                      </button>
+                      <button
+                        type="button"
+                        className={bookingStyles.secondary}
+                        disabled={busy}
+                        onClick={() => setAskCancelId(null)}
+                      >
+                        Залишити
+                      </button>
+                    </div>
+                  </div>
                 )}
               </li>
             );
@@ -152,4 +241,12 @@ export function AdminBookingsPage() {
       )}
     </div>
   );
+}
+
+function outcomeId(bookingId: string): string {
+  return `admin-booking-outcome-${bookingId}`;
+}
+
+function cancelConfirmId(bookingId: string): string {
+  return `admin-booking-cancel-${bookingId}`;
 }
