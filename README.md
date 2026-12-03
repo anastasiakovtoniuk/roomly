@@ -10,7 +10,7 @@
 
 ## Статус MVP (Scope Status)
 
-Із 31 фінальної історії MVP реалізовано всі 31: 24 без застережень і 7 із застереженнями. Ще 44 історії з початкового пулу в 70 свідомо перенесено в Post-MVP.
+Із 31 фінальної історії MVP реалізовано всі 31: 25 без застережень і 6 із застереженнями. Ще 44 історії з початкового пулу в 70 свідомо перенесено в Post-MVP.
 
 **Легенда.** ✅ — реалізовано: є автотест з ID історії чи критерію в назві й/або пройдений ручний пункт SM-xx ([звіт про тестування](docs/testing-report.md) §2). ◐ — реалізовано із застереженням: що саме не підтверджено. ⏭ — перенесено в Post-MVP (див. нижче). Тести сервера — у `server/test/`, клієнта — у `client/src/`.
 
@@ -22,7 +22,7 @@
 | US-2.2 | Перелік обладнання | ✅ | `rooms.test.ts` | — |
 | US-2.3 | Корпус і поверх | ✅ | `rooms.test.ts` | — |
 | US-2.4 | Вільні слоти на обрану дату | ✅ | `rooms.test.ts`, `releasedSlots.ac.test.ts`, `lib/dateTime.test.ts` | — |
-| US-2.6 | Слоти після автоскасування | ◐ | `releasedSlots.ac.test.ts`, `bookings.test.ts`, `computeDeadline.test.ts`, `rooms.test.ts` | Сервер і AC-тести є; екран каталогу з позначкою звільненого слота — issue #113, ще не злито |
+| US-2.6 | Слоти після автоскасування | ✅ | `releasedSlots.ac.test.ts`, `bookings.test.ts`, `computeDeadline.test.ts`, `rooms.test.ts`, `pages/RoomsPage.test.tsx`, `lib/slotView.test.ts` | — |
 | US-3.1 | Створення бронювання | ✅ | `bookings.test.ts`, `releasedSlots.ac.test.ts`, `api/api.test.ts`; SM-06 | — |
 | US-3.2a | Деталі власного бронювання | ✅ | `bookings.read-cancel.test.ts`, `schemas.test.ts` | — |
 | US-3.2b | Дедлайн підтвердження | ◐ | `bookings.read-cancel.test.ts`, `computeDeadline.test.ts`, `autoCancel.test.ts` | Grace period 15 хв — гіпотеза H01 |
