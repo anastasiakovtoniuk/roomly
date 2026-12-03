@@ -12,6 +12,8 @@ const STATUS_LABELS: Readonly<Record<BookingStatus, string>> = {
   active: 'Активне',
   confirmed: 'Підтверджене',
   cancelled_by_student: 'Скасовано студентом',
+  // US-A.6 (рішення Code Freeze #107, A1): тон як у скасування студентом, відмінний від «Автоскасоване».
+  cancelled_by_admin: 'Скасовано адміністратором',
   auto_cancelled: 'Автоскасоване',
 };
 
@@ -22,6 +24,7 @@ const STATUS_TONES: Readonly<Record<BookingStatus, BookingStatusTone>> = {
   active: 'active',
   confirmed: 'confirmed',
   cancelled_by_student: 'cancelled',
+  cancelled_by_admin: 'cancelled',
   auto_cancelled: 'autoCancelled',
 };
 

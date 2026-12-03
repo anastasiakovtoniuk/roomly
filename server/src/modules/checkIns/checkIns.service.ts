@@ -9,12 +9,14 @@ import { checkInWindow, confirmableWhere } from './checkInWindow';
 // Записи поточного слота в порядку пріоритету (api_spec.md §8, крок 3): живий, потім автоскасований.
 // Скасований студентом не підтверджується, але означає, що поточне бронювання було: відповідь
 // NO_CURRENT_BOOKING, а не CHECK_IN_TOO_EARLY через пізніше бронювання кімнати (рядок таблиці §8
-// «… або воно скасоване студентом»; рішення команди за ШІ-рев'ю PR #67).
+// «… або воно скасоване студентом»; рішення команди за ШІ-рев'ю PR #67). Скасований адміністратором
+// (US-A.6, #110) — так само, як скасований студентом.
 const CURRENT_BOOKING_PRIORITY: BookingStatus[] = [
   'confirmed',
   'active',
   'auto_cancelled',
   'cancelled_by_student',
+  'cancelled_by_admin',
 ];
 
 function priority(status: string): number {
@@ -64,7 +66,7 @@ export async function checkIn(scannerId: string, qrToken: string): Promise<Check
     throw upcoming ? new AppError('CHECK_IN_TOO_EARLY', 'Бронювання ще не почалося') : noCurrentBooking();
   }
 
-  if (current.status === 'cancelled_by_student') {
+  if (current.status === 'cancelled_by_student' || current.status === 'cancelled_by_admin') {
     throw noCurrentBooking();
   }
   if (current.status === 'auto_cancelled') {
@@ -102,6 +104,7 @@ export async function confirmCurrentBooking(
         serverTime: at.toISOString(),
       };
     case 'cancelled_by_student':
+    case 'cancelled_by_admin':
       throw noCurrentBooking();
     case 'auto_cancelled':
       throw windowClosed();

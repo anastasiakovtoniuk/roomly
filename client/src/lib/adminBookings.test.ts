@@ -1,8 +1,17 @@
-import { BOOKING_STATUSES, ERROR_CODES, ERROR_HTTP_STATUS, type CheckInResult } from '@roomly/shared';
+import {
+  ADMIN_CANCELLABLE_STATUSES,
+  BOOKING_STATUSES,
+  ERROR_CODES,
+  ERROR_HTTP_STATUS,
+  type CheckInResult,
+} from '@roomly/shared';
 import { describe, expect, it } from 'vitest';
 import { getErrorMessage } from '../api/errorMessages';
 import { ApiError, NetworkError } from '../api/http';
 import {
+  adminCancelFailure,
+  adminCancelSuccess,
+  canCancelByAdmin,
   canConfirmManually,
   confirmedByLabel,
   manualConfirmFailure,
@@ -69,6 +78,63 @@ describe('Ручне підтвердження в списку адмініст
     expect(manualConfirmFailure(new Error('збій'))).toEqual({
       tone: 'error',
       message: getErrorMessage(null),
+      refresh: false,
+    });
+  });
+});
+
+describe('Скасування адміністратором (US-A.6)', () => {
+  it('US-A.6-AC-01: скасувати можна лише статус із ADMIN_CANCELLABLE_STATUSES — active, не confirmed', () => {
+    expect(canCancelByAdmin('active')).toBe(true);
+    expect(canCancelByAdmin('confirmed')).toBe(false);
+    for (const status of [...BOOKING_STATUSES, 'pending', '', 'toString']) {
+      expect(canCancelByAdmin(status), status).toBe(
+        (ADMIN_CANCELLABLE_STATUSES as readonly string[]).includes(status),
+      );
+    }
+  });
+
+  it('US-A.6-AC-01: після успіху — повідомлення про новий статус і перечитування списку', () => {
+    const outcome = adminCancelSuccess();
+    expect(outcome).toMatchObject({ tone: 'ok', refresh: true });
+    expect(outcome.message).toContain('Скасовано адміністратором');
+  });
+
+  it('US-A.6-AC-01: BOOKING_STATUS_CONFLICT — назва поточного статусу з details і перечитування', () => {
+    const error = new ApiError(409, 'BOOKING_STATUS_CONFLICT', 'текст сервера', {
+      currentStatus: 'confirmed',
+    });
+    const outcome = adminCancelFailure(error);
+    expect(outcome).toMatchObject({ tone: 'error', refresh: true });
+    expect(outcome.message).toContain('«Підтверджене»');
+    expect(outcome.message).not.toContain('текст сервера');
+  });
+
+  it('US-A.6-AC-01: конфлікт без currentStatus — загальний текст за кодом', () => {
+    const error = new ApiError(409, 'BOOKING_STATUS_CONFLICT', 'текст сервера');
+    expect(adminCancelFailure(error)).toEqual({
+      tone: 'error',
+      message: getErrorMessage(error),
+      refresh: true,
+    });
+  });
+
+  it('US-A.6-AC-01: BOOKING_NOT_FOUND і втрачена відповідь (Q11) — список перечитується', () => {
+    const notFound = new ApiError(404, 'BOOKING_NOT_FOUND', '');
+    const lost = new NetworkError(new TypeError('Failed to fetch'));
+    expect(adminCancelFailure(notFound)).toEqual({
+      tone: 'error',
+      message: getErrorMessage(notFound),
+      refresh: true,
+    });
+    expect(adminCancelFailure(lost)).toMatchObject({ tone: 'error', refresh: true });
+  });
+
+  it('SYS-AC-09: FORBIDDEN — текст за кодом, без перечитування', () => {
+    const error = new ApiError(403, 'FORBIDDEN', '');
+    expect(adminCancelFailure(error)).toEqual({
+      tone: 'error',
+      message: getErrorMessage(error),
       refresh: false,
     });
   });
