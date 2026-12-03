@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { PASSWORD_MIN_LENGTH } from '@roomly/shared';
 import { prisma } from '../src/db/prisma';
+import { Prisma } from '../src/generated/prisma/client';
 import { now } from '../src/lib/clock';
 import { localDateTimeToUtc, toLocalDate } from '../src/lib/localDate';
 
@@ -92,14 +93,22 @@ export function demoStudentFromEnv(
 async function ensureDemoStudent(student: DemoStudent): Promise<'created' | 'existing'> {
   const existing = await prisma.user.findUnique({ where: { email: student.email }, select: { id: true } });
   if (existing) return 'existing';
-  await prisma.user.create({
-    data: {
-      email: student.email,
-      name: student.name,
-      role: 'student',
-      passwordHash: await bcrypt.hash(student.password, BCRYPT_COST),
-    },
-  });
+  try {
+    await prisma.user.create({
+      data: {
+        email: student.email,
+        name: student.name,
+        role: 'student',
+        passwordHash: await bcrypt.hash(student.password, BCRYPT_COST),
+      },
+    });
+  } catch (err) {
+    // Два seed одночасно (наприклад, два `npm run dev`): обидва не знайшли користувача, другий create
+    // порушує унікальність пошти (P2002). Це той самий «уже існує», а не помилка запуску. Не upsert:
+    // наявного користувача seed не змінює.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return 'existing';
+    throw err;
+  }
   return 'created';
 }
 
