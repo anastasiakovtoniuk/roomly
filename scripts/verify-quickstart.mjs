@@ -102,10 +102,21 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   });
 }
 
-// npm на Windows — це npm.cmd, який запускається лише через оболонку; аргументи тут сталі.
-function runNpm(args, env) {
+// Кроки справжнього `npm run setup` з кореневого package.json, щоб перевірка ловила зміну Quickstart
+// (наприклад, прибраний демо-seed). Крок ensure-env пропускаємо: він створив би `.env` розробниці, а
+// значення й так передаються змінними процесу.
+function setupSteps() {
+  const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  return scripts.setup
+    .split('&&')
+    .map((step) => step.trim())
+    .filter((step) => step !== '' && !step.includes('ensure-env.mjs'));
+}
+
+// Команда з package.json виконується через оболонку, як її виконав би npm (і npm.cmd на Windows).
+function runCommand(command, env) {
   return new Promise((resolve, reject) => {
-    const child = spawn('npm', args, { cwd: root, env, shell: isWindows, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, { cwd: root, env, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', (chunk) => (output += chunk));
     child.stderr.on('data', (chunk) => (output += chunk));
@@ -114,7 +125,7 @@ function runNpm(args, env) {
     child.on('exit', (code) => {
       clearTimeout(timer);
       if (code === 0) resolve(output);
-      else reject(new Error(`\`npm ${args.join(' ')}\` завершився з кодом ${code}:\n${redact(output)}`));
+      else reject(new Error(`\`${command}\` завершився з кодом ${code}:\n${redact(output)}`));
     });
   });
 }
@@ -236,11 +247,12 @@ async function main() {
     SERVER_PORT: String(port),
   };
 
-  await runNpm(['run', 'db:deploy', '-w', 'server'], env);
+  // Міграції й обидва seed — кроками `npm run setup`; повторний прогін тих самих кроків перевіряє RP-04.
+  const steps = setupSteps();
+  console.log(`Кроки setup на тимчасовій базі: ${steps.join(' → ')}\n`);
   const seedOutputs = [];
   const runSeeds = async () => {
-    seedOutputs.push(await runNpm(['run', 'db:seed', '-w', 'server'], env));
-    seedOutputs.push(await runNpm(['run', 'db:seed:demo', '-w', 'server'], env));
+    for (const step of steps) seedOutputs.push(await runCommand(step, env));
   };
   await runSeeds();
   const afterFirstSeed = countData(dbFile);
