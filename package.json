@@ -13,7 +13,7 @@
     "node": ">=22.12 <23"
   },
   "scripts": {
-    "setup": "node scripts/ensure-env.mjs && npm run db:deploy -w server && npm run db:seed -w server",
+    "setup": "node scripts/ensure-env.mjs && npm run db:deploy -w server && npm run db:seed -w server && npm run db:seed:demo -w server",
     "dev": "npm run setup && concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "dev:tunnel": "npm run setup && node scripts/dev-tunnel.mjs --check && concurrently -k -n server,client,tunnel -c blue,green,magenta \"npm run dev -w server\" \"npm run dev -w client\" \"node scripts/dev-tunnel.mjs\"",
     "build": "npm run typecheck && npm run build -w client",

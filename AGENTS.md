@@ -77,7 +77,7 @@ Roomly допомагає студентам бронювати навчальн
 | `server/prisma/schema.prisma` | Схема за `data_model.md`, включно з частковим індексом BR-1 |
 | `server/prisma/migrations/` | Міграції; змінюються лише через `prisma migrate dev` |
 | `server/prisma/seed.ts` | Ідемпотентний seed адміністратора зі змінних середовища |
-| `server/prisma/seed-demo.ts` | Окремий ідемпотентний demo-seed: 4 кімнати й майбутні слоти на сьогодні та 3 наступні дні; без студентів і бронювань |
+| `server/prisma/seed-demo.ts` | Ідемпотентний демо-seed, запускається з `npm run setup` (тобто з `npm run dev`) і окремо `npm run db:seed:demo -w server`: 4 кімнати й майбутні слоти на сьогодні та 3 наступні дні, демо-студент із `DEMO_STUDENT_*` (без змінних пропускається з підказкою); наявних користувачів не змінює, бронювань не створює, пароль не друкує |
 | `server/src/app.ts` | Збирання Express-застосунку: підключення роутерів модулів, 404 і обробник помилок |
 | `server/src/modules/<модуль>/` | Модулі за доменом; зараз є `health/`, `auth/` (реєстрація, вхід, вихід, `me`, сесії в cookie `roomly_session`), `rooms/` (каталог кімнат, вільні слоти на дату) і `bookings/` (створення з функцією дедлайну, список `upcoming`/`past`, деталі й скасування власних бронювань; `autoCancel.ts` — функція автоскасування, `autoCancelScheduler.ts` — таймер, який стартує лише з `server/src/index.ts`) |
 | `server/src/modules/checkIns/` | `POST /api/check-ins` (#40): підтвердження присутності за QR кімнати будь-яким студентом, одне умовне оновлення `active` → `confirmed`; `checkInWindow.ts` — єдине місце меж вікна (Q01) для студентського й ручного підтвердження (#42). Серіалізатор `Booking` спільний із `bookings.service.ts` |
@@ -134,7 +134,7 @@ Roomly допомагає студентам бронювати навчальн
 | Дія | Команда | Що робить |
 | --- | --- | --- |
 | Установлення залежностей | `npm install` | Ставить пакети всіх workspaces і генерує клієнт Prisma (`postinstall`) |
-| Локальний запуск | `npm run dev` | `.env` з шаблону, якщо його немає → `prisma migrate deploy` → seed адміністратора → сервер (`:3000`) і клієнт (`:5173`) через concurrently |
+| Локальний запуск | `npm run dev` | `.env` з шаблону, якщо його немає → `prisma migrate deploy` → seed адміністратора → демо-seed (кімнати, слоти, демо-студент) → сервер (`:3000`) і клієнт (`:5173`) через concurrently |
 | Запуск із HTTPS-тунелем | `npm run dev:tunnel` | Те саме, що `npm run dev`, плюс `ngrok http` на порт клієнта зі статичним доменом з `TUNNEL_DOMAIN` (для камери на телефоні); потребує встановленого ngrok і `.env`, див. README |
 | Збірка | `npm run build` | `typecheck` і `vite build` клієнта |
 | Автоматичні тести | `npm test` | `vitest run` у `server/` (окрема `test.db`) і в `client/`; одноразово, не watch |
@@ -142,10 +142,10 @@ Roomly допомагає студентам бронювати навчальн
 | Лінтер | `npm run lint` | ESLint з кореневим `eslint.config.js` |
 | Перевірка форматування | `npm run format:check` | Prettier без змін файлів; `npm run format` — виправити |
 | Нова міграція | `npm run db:migrate -w server` | `prisma migrate dev` після зміни `schema.prisma` |
-| Демо-дані | `npm run db:seed:demo -w server` | `server/prisma/seed-demo.ts`: кімнати й слоти відносно моменту запуску, без користувачів і бронювань; ідемпотентний, з `npm run dev` не запускається |
+| Демо-дані | `npm run db:seed:demo -w server` | `server/prisma/seed-demo.ts`: кімнати й слоти відносно моменту запуску та демо-студент; без бронювань; ідемпотентний, запускається й з `npm run dev` (скрипт `setup`) |
 | Перегляд даних | `npm run db:studio -w server` | Prisma Studio |
 
-`npm run dev` застосовує лише **наявні** міграції й не скидає базу. Порти й параметри — змінні `SERVER_PORT`, `CLIENT_PORT`, `DATABASE_URL`, `APP_TIMEZONE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, а для `npm run dev:tunnel` ще `TUNNEL_DOMAIN`, у `.env`; нових змінних не вигадуй без оновлення `.env.example` і README. Сервер у dev запускається через `node --watch --import tsx`, бо `tsx watch` під concurrently на Windows не стартує.
+`npm run dev` застосовує лише **наявні** міграції й не скидає базу. Порти й параметри — змінні `SERVER_PORT`, `CLIENT_PORT`, `DATABASE_URL`, `APP_TIMEZONE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, необов'язкові `DEMO_STUDENT_EMAIL`, `DEMO_STUDENT_PASSWORD`, `DEMO_STUDENT_NAME` (демо-студент), а для `npm run dev:tunnel` ще `TUNNEL_DOMAIN`, у `.env`; нових змінних не вигадуй без оновлення `.env.example` і README. Сервер у dev запускається через `node --watch --import tsx`, бо `tsx watch` під concurrently на Windows не стартує.
 
 Перед кожним PR запускай `npm run lint`, `npm run format:check`, `npm run typecheck` і `npm test`, навіть якщо змінено лише документацію; якщо змінено клієнт — ще `npm run build`. Записуй фактичний результат; заблокований запуск не є успішною перевіркою.
 
