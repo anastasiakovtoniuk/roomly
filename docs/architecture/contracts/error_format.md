@@ -1,7 +1,7 @@
 # Єдиний формат помилок Roomly (MVP)
 
 **Дата:** 2026-10-30
-**Джерела:** `docs/requirements_digest.md` (TA-9, G5, BR-1, BR-4, BR-10, BR-14, BR-15); `docs/adr/0003-backend-stack.md`, `0005`, `0006`, `0008`; `results/3.5_acceptance_criteria_result.md` (Q05, Q11, Q13, Q15); `docs/contracts/api_spec.md`.
+**Джерела:** `docs/early-stages/requirements_digest.md` (TA-9, G5, BR-1, BR-4, BR-10, BR-14, BR-15); `docs/architecture/adr/0003-backend-stack.md`, `0005`, `0006`, `0008`; `results/3.5_acceptance_criteria_result.md` (Q05, Q11, Q13, Q15); `docs/architecture/contracts/api_spec.md`.
 
 ## 1. Структура
 

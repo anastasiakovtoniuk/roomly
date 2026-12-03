@@ -1,6 +1,6 @@
 import { ERROR_HTTP_STATUS, type ErrorCode } from '@roomly/shared';
 
-// Очікувана помилка з кодом із docs/contracts/error_format.md.
+// Очікувана помилка з кодом із docs/architecture/contracts/error_format.md.
 // Сервіси кидають її, а errorHandler перетворює на єдине тіло відповіді.
 export class AppError extends Error {
   readonly status: number;

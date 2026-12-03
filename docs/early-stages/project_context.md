@@ -31,7 +31,7 @@
 
 **Технічні вимоги:** фонове автоскасування, якщо присутність не підтверджено за grace period, і повернення слота в доступні; статуси бронювання (активне, підтверджене, скасоване студентом, автоскасоване); акаунт адміністратора створюється заздалегідь (seed).
 
-Повний перелік історій і межі MVP: [results/3.3_story_mapping_scope_result.md](../results/3.3_story_mapping_scope_result.md).
+Повний перелік історій і межі MVP: [results/3.3_story_mapping_scope_result.md](../../results/3.3_story_mapping_scope_result.md).
 
 Зведений стан усіх етапів (фінальні історії, рішення, гіпотези, відкриті питання): [project_digest.md](project_digest.md).
 
@@ -48,16 +48,16 @@
 
 ## Ключова персона
 
-**Студент-організатор групової зустрічі**, який бронює кімнату для команди. Його Jobs, Pains і Gains описано в [results/2.2_vpc_result.md](../results/2.2_vpc_result.md).
+**Студент-організатор групової зустрічі**, який бронює кімнату для команди. Його Jobs, Pains і Gains описано в [results/2.2_vpc_result.md](../../results/2.2_vpc_result.md).
 
 ## Результати попередніх етапів
 
-- [Аналіз аудиторії](../results/2.1_audience_result.md)
-- [Value Proposition Canvas](../results/2.2_vpc_result.md)
-- [Критичний аналіз](../results/2.3_critical_analysis_result.md)
-- [User Journey](../results/3.1_user_journey_result.md)
-- [Пул користувацьких історій](../results/3.2_story_drafts_result.md)
-- [Межі MVP (Scope Boxing)](../results/3.3_story_mapping_scope_result.md)
+- [Аналіз аудиторії](../../results/2.1_audience_result.md)
+- [Value Proposition Canvas](../../results/2.2_vpc_result.md)
+- [Критичний аналіз](../../results/2.3_critical_analysis_result.md)
+- [User Journey](../../results/3.1_user_journey_result.md)
+- [Пул користувацьких історій](../../results/3.2_story_drafts_result.md)
+- [Межі MVP (Scope Boxing)](../../results/3.3_story_mapping_scope_result.md)
 
 ## Обмеження команди
 

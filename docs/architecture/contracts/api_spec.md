@@ -1,7 +1,7 @@
 # Специфікація API Roomly (MVP)
 
 **Дата:** 2026-10-30
-**Джерела:** `docs/requirements_digest.md` (BR-1…BR-17, FB-1…FB-15, TA-1…TA-15, G1…G10); `docs/adr/0003-backend-stack.md`, `0004`, `0005`, `0006`; `results/3.5_acceptance_criteria_result.md` (§2, SYS-AC-01…10, §3.1, §3.3, Q01…Q18); `docs/project_digest.md` (§5, §6). Пов'язані контракти: [data_model.md](data_model.md), [error_format.md](error_format.md). Промпт: [prompts/4.3_technical_contracts.md](../../prompts/4.3_technical_contracts.md).
+**Джерела:** `docs/early-stages/requirements_digest.md` (BR-1…BR-17, FB-1…FB-15, TA-1…TA-15, G1…G10); `docs/architecture/adr/0003-backend-stack.md`, `0004`, `0005`, `0006`; `results/3.5_acceptance_criteria_result.md` (§2, SYS-AC-01…10, §3.1, §3.3, Q01…Q18); `docs/early-stages/project_digest.md` (§5, §6). Пов'язані контракти: [data_model.md](data_model.md), [error_format.md](error_format.md). Промпт: [prompts/4.3_technical_contracts.md](../../../prompts/4.3_technical_contracts.md).
 
 ## 1. Загальні правила
 
@@ -341,7 +341,7 @@
 | 400 | `VALIDATION_ERROR` | `scope` відсутній або інший |
 | 403 | `FORBIDDEN` | Викликає адміністратор |
 
-**Сповіщення на клієнті (TA-8).** Окремого ендпоінта немає. Нагадування (US-4.1) клієнт показує для `active` бронювання зі списку `upcoming`, коли `slot.startsAt − serverTime` стає ≤ 24 год **[Гіпотеза]** H02; випадки Q05/G10 не закриваються. Повідомлення про початок (US-5.4) і таймер (US-5.3) стосуються бронювання, яке вже почалося, а воно за Q12 лежить у `past`, а не в `upcoming`. Джерело такого бронювання — `scope=past` і деталі за ідентифікатором: клієнт сам виділяє з `past` секцію «Активні» (`active` або `confirmed`, слот почався й не завершився за `serverTime`) і оновлює дані опитуванням кожні 30 с ([checkin_admin_flow.md](../scenarios/checkin_admin_flow.md), рішення 5). Форма відповіді не змінюється. Push немає (FB-3).
+**Сповіщення на клієнті (TA-8).** Окремого ендпоінта немає. Нагадування (US-4.1) клієнт показує для `active` бронювання зі списку `upcoming`, коли `slot.startsAt − serverTime` стає ≤ 24 год **[Гіпотеза]** H02; випадки Q05/G10 не закриваються. Повідомлення про початок (US-5.4) і таймер (US-5.3) стосуються бронювання, яке вже почалося, а воно за Q12 лежить у `past`, а не в `upcoming`. Джерело такого бронювання — `scope=past` і деталі за ідентифікатором: клієнт сам виділяє з `past` секцію «Активні» (`active` або `confirmed`, слот почався й не завершився за `serverTime`) і оновлює дані опитуванням кожні 30 с ([checkin_admin_flow.md](../../requirements/scenarios/checkin_admin_flow.md), рішення 5). Форма відповіді не змінюється. Push немає (FB-3).
 
 **Правила:** BR-8, BR-12, BR-16, TA-8. **Критерії 3.5:** US-4.2-AC-01…03, US-X.3-AC-01…03, US-4.1-AC-01…03, US-5.4-AC-01…03, US-5.3-AC-01, SYS-AC-05.
 

@@ -4,7 +4,7 @@
 
 ## 1. Суть проєкту
 
-Roomly допомагає студентам бронювати навчальні кімнати для групової роботи. Повний задум MVP передбачає QR-підтвердження присутності та автоскасування, але в першому сценарії вони були **не реалізовані й вимкнені**. У другому сценарії ([checkin_admin_flow.md](docs/scenarios/checkin_admin_flow.md)) вони підключені: автоскасування (#39), QR-підтвердження (#40, #43), відлік, повідомлення на початку й нагадування в застосунку (#44).
+Roomly допомагає студентам бронювати навчальні кімнати для групової роботи. Повний задум MVP передбачає QR-підтвердження присутності та автоскасування, але в першому сценарії вони були **не реалізовані й вимкнені**. У другому сценарії ([checkin_admin_flow.md](docs/requirements/scenarios/checkin_admin_flow.md)) вони підключені: автоскасування (#39), QR-підтвердження (#40, #43), відлік, повідомлення на початку й нагадування в застосунку (#44).
 
 Ролі: **студент** і **адміністратор**. Адміністратор створює й змінює кімнати, створює слоти, отримує й друкує QR кімнати, бачить усі бронювання й підтверджує присутність вручну (#41, #42, #45, #46). Адміністративне скасування (US-A.6) входить в обсяг за рішенням Code Freeze (#107): Q03/Q18 закрито, п'ятий статус `cancelled_by_admin`, скасовується лише `active`. Реалізовано: сервер (#110), екран адміністратора й статус у студента (#112), автотести з вимог (#114). Seed адміністратора є; демо-seed додає демо-студента (#116).
 
@@ -16,24 +16,24 @@ Roomly допомагає студентам бронювати навчальн
 
 У клієнті додано основу #10: маршрути й захист доступу, контекст сесії, типізовані API-функції та спільні компоненти. Каталог #12 показує кімнати й слоти на дату та створює бронювання з переходом до деталей. Форми входу й реєстрації (#11) перевіряють дані схемами `shared/` і показують помилки біля полів. Власні бронювання (#13): список «Майбутні»/«Минулі», деталі з дедлайном і скасування активного бронювання. Сценарій через UI проходить від реєстрації до скасування.
 
-Другий сценарій ([checkin_admin_flow.md](docs/scenarios/checkin_admin_flow.md)) злитий у `main` (#56): `POST /api/check-ins` і екран `/check-in` (сканування камерою або ручне введення коду, повтор лише за кнопкою); відлік до дедлайну й повідомлення «Підтвердіть присутність до HH:MM» у деталях і вкладці «Активні»; нагадування в «Майбутніх» за гіпотезою H02; адмін-API `/api/admin/*` та екрани `/admin/rooms`, `/admin/rooms/:roomId/qr`, `/admin/bookings`. Автотести з вимог — #50, #51, #52; ручний smoke-чекліст — #53.
+Другий сценарій ([checkin_admin_flow.md](docs/requirements/scenarios/checkin_admin_flow.md)) злитий у `main` (#56): `POST /api/check-ins` і екран `/check-in` (сканування камерою або ручне введення коду, повтор лише за кнопкою); відлік до дедлайну й повідомлення «Підтвердіть присутність до HH:MM» у деталях і вкладці «Активні»; нагадування в «Майбутніх» за гіпотезою H02; адмін-API `/api/admin/*` та екрани `/admin/rooms`, `/admin/rooms/:roomId/qr`, `/admin/bookings`. Автотести з вимог — #50, #51, #52; ручний smoke-чекліст — #53.
 
-**Code Freeze** ([code_freeze.md](docs/scenarios/code_freeze.md)): останній етап — відтворюваність і довиконання MVP. Мета: сторонній розробник клонує репозиторій і запускає продукт за інструкцією. Артефакти: Quickstart і Scope Status у `README.md`, `.env.example` з тестом синхронності (#117), демо-дані з демо-студентом (#116), автоперевірка `npm run verify:quickstart` (#118), збірка клієнта без `.env` (#120). Рішення команди A1–A5 і B1–B5 довиконують US-A.6 і US-2.6 й мають пріоритет над старішою документацією; відкриті питання — розділ 7 `code_freeze.md`. Робота йде в інтеграційній гілці `feature/code-freeze`, у `main` вона потрапляє фінальним PR (#141).
+**Code Freeze** ([spec.md](docs/code-freeze/spec.md)): останній етап — відтворюваність і довиконання MVP. Мета: сторонній розробник клонує репозиторій і запускає продукт за інструкцією. Артефакти: Quickstart і Scope Status у `README.md`, `.env.example` з тестом синхронності (#117), демо-дані з демо-студентом (#116), автоперевірка `npm run verify:quickstart` (#118), збірка клієнта без `.env` (#120). Рішення команди A1–A5 і B1–B5 довиконують US-A.6 і US-2.6 й мають пріоритет над старішою документацією; відкриті питання — розділ 7 `code_freeze.md`. Робота йде в інтеграційній гілці `feature/code-freeze`, у `main` вона потрапляє фінальним PR (#141).
 
 **Межі сценарію:** не підключені редагування й видалення слотів (Q17/G6) і push. US-2.6 і US-A.6 входять в обсяг за рішенням Code Freeze (#107). US-A.6: адміністратор скасовує лише `active`, статус `cancelled_by_admin`, без причини й сповіщень (A1–A5; сервер #110, екран #112). US-2.6: слот, що почався, бронюється до `endsAt` (Q04, варіант (б), B1), дедлайн такого бронювання — `min(момент бронювання + 15 хв, endsAt)` (B2, `computeDeadline` у `bookings.service.ts`), `available-slots` позначає слот, звільнений автоскасуванням, `releasedByAutoCancel` (B3; сервер #111, тести #115). Екран каталогу з цією позначкою — issue #113, у `feature/code-freeze` ще не злито. Автоскасування (рішення 1, 9): таймер 30 с у `server/src/index.ts` і ліниве скасування перед читанням, створенням і підтвердженням; `active` після `deadline` стає `auto_cancelled`, `confirmed` і `cancelled_by_student` не переписуються. Рівно в `deadline` вікно ще відкрите, раннього вікна немає (рішення 4). «Мої бронювання» мають три секції за рішенням 5: «Майбутні» (`scope=upcoming`, слот не почався), «Активні» й «Минулі» — клієнтський поділ `scope=past` за `status`, слотом і `serverTime`. Перехід до історії не змінює статус. Скасувати можна будь-яке власне `active` бронювання.
 
-Інструкція запуску з нуля, кроки обох сценаріїв і перевірка реального перезапуску — у [README.md](README.md), розділ «Як перевірити застосунок»; підсумок за 31 історією MVP — розділ «Статус MVP (Scope Status)»; демо — [docs/demo_script.md](docs/demo_script.md). UI-чекліст позначай пройденим лише після ручної перевірки. `persistence.test.ts` відкриває нове з'єднання Prisma; це не зупинка й запуск серверного процесу. Готовність здачі Code Freeze залежить від прогону на чистому клоні (#140), фінального PR у `main` (#141) і фактичного подання на DistEdu (#142).
+Запуск з нуля — у [README.md](README.md), розділ «Quickstart»; покрокові сценарії обох сценаріїв і перевірка реального перезапуску — у [довіднику розробника](docs/code-freeze/dev-guide.md); підсумок за 31 історією MVP — розділ «Статус MVP (Scope Status)»; демо — [docs/code-freeze/demo_script.md](docs/code-freeze/demo_script.md). UI-чекліст позначай пройденим лише після ручної перевірки. `persistence.test.ts` відкриває нове з'єднання Prisma; це не зупинка й запуск серверного процесу. Готовність здачі Code Freeze залежить від прогону на чистому клоні (#140), фінального PR у `main` (#141) і фактичного подання на DistEdu (#142).
 
 Перед змінами прочитай:
 
-1. [docs/requirements.md](docs/requirements.md) — основна специфікація: Scope, фінальні історії, Acceptance Criteria, відкриті питання.
-2. [docs/project_context.md](docs/project_context.md) — короткий контекст і явні рішення команди.
-3. Релевантні [docs/adr/](docs/adr/) — архітектура; обов’язково перевір статус кожного ADR.
-4. [docs/requirements_digest.md](docs/requirements_digest.md) — бізнес-правила BR, заборони FB, припущення TA і прогалини G.
+1. [docs/requirements/requirements.md](docs/requirements/requirements.md) — основна специфікація: Scope, фінальні історії, Acceptance Criteria, відкриті питання.
+2. [docs/early-stages/project_context.md](docs/early-stages/project_context.md) — короткий контекст і явні рішення команди.
+3. Релевантні [docs/architecture/adr/](docs/architecture/adr/) — архітектура; обов’язково перевір статус кожного ADR.
+4. [docs/early-stages/requirements_digest.md](docs/early-stages/requirements_digest.md) — бізнес-правила BR, заборони FB, припущення TA і прогалини G.
 5. [results/3.5_acceptance_criteria_result.md](results/3.5_acceptance_criteria_result.md) — докладні критерії та Gherkin; [results/3.4_story_refinement_result.md](results/3.4_story_refinement_result.md) — фінальні формулювання історій.
 6. Наявні технічні контракти в `docs/`, конфігурації, код і тести конкретного модуля.
-7. Для задач наскрізного сценарію: [docs/scenarios/booking_flow.md](docs/scenarios/booking_flow.md), [docs/scenarios/checkin_admin_flow.md](docs/scenarios/checkin_admin_flow.md) і [docs/scenarios/code_freeze.md](docs/scenarios/code_freeze.md): межі сценарію, рішення за G/Q, зв'язка екранів з ендпоінтами й AC.
-8. Для тестів: [docs/testing-strategy.md](docs/testing-strategy.md) і [docs/testing-report.md](docs/testing-report.md).
+7. Для задач наскрізного сценарію: [docs/requirements/scenarios/booking_flow.md](docs/requirements/scenarios/booking_flow.md), [docs/requirements/scenarios/checkin_admin_flow.md](docs/requirements/scenarios/checkin_admin_flow.md) і [docs/code-freeze/spec.md](docs/code-freeze/spec.md): межі сценарію, рішення за G/Q, зв'язка екранів з ендпоінтами й AC.
+8. Для тестів: [docs/testing/testing-strategy.md](docs/testing/testing-strategy.md) і [docs/testing/testing-report.md](docs/testing/testing-report.md).
 
 **Правила пріоритету:**
 
@@ -45,7 +45,7 @@ Roomly допомагає студентам бронювати навчальн
 - Не вирішуй суперечність за датою файла автоматично. Покажи конкретні розбіжні правила та продовжуй частини роботи, які від них не залежать.
 
 **Не вигадуй поля сутностей самостійно — перевіряй контракти в `docs/`.**
-Контракти: [docs/contracts/data_model.md](docs/contracts/data_model.md) (таблиці, поля, обмеження), [docs/contracts/api_spec.md](docs/contracts/api_spec.md) (ендпоінти, тіла, відповіді, статус-коди), [docs/contracts/error_format.md](docs/contracts/error_format.md) (тіло помилки й 18 кодів). Значення статусів, ролей і кодів помилок у коді беруться лише з `shared/`. Позначки **[Пропозиція]** у контрактах — ще не затверджені командою; місця, що залежать від G/Q, описані в самих контрактах. Якщо потрібного поля, коду чи ендпоінта в контракті немає, спершу онови контракт, потім код.
+Контракти: [docs/architecture/contracts/data_model.md](docs/architecture/contracts/data_model.md) (таблиці, поля, обмеження), [docs/architecture/contracts/api_spec.md](docs/architecture/contracts/api_spec.md) (ендпоінти, тіла, відповіді, статус-коди), [docs/architecture/contracts/error_format.md](docs/architecture/contracts/error_format.md) (тіло помилки й 18 кодів). Значення статусів, ролей і кодів помилок у коді беруться лише з `shared/`. Позначки **[Пропозиція]** у контрактах — ще не затверджені командою; місця, що залежать від G/Q, описані в самих контрактах. Якщо потрібного поля, коду чи ендпоінта в контракті немає, спершу онови контракт, потім код.
 
 ## 3. Структура папок
 
@@ -53,17 +53,13 @@ Roomly допомагає студентам бронювати навчальн
 
 | Шлях | Призначення |
 | --- | --- |
-| `README.md` | Опис продукту, Scope Status за 31 історією MVP, команди запуску й перевірки |
-| `docs/project_context.md` | Короткий контекст продукту |
-| `docs/project_digest.md` | Зведення попередніх етапів |
-| `docs/requirements.md` | Специфікація MVP |
-| `docs/requirements_digest.md` | Технічний аналіз вимог |
-| `docs/adr/` | Вісім запропонованих архітектурних рішень |
-| `docs/contracts/` | Схема даних, специфікація API, формат помилок |
-| `docs/scenarios/` | Межі й критерії приймання наскрізних сценаріїв: [booking_flow.md](docs/scenarios/booking_flow.md), [checkin_admin_flow.md](docs/scenarios/checkin_admin_flow.md), [code_freeze.md](docs/scenarios/code_freeze.md) |
-| `docs/testing-strategy.md` | Тестова стратегія: що автоматизуємо, що перевіряємо вручну, рівні й дані тестів (#47) |
-| `docs/testing-report.md` | Звіт: матриця покриття, ручний чекліст, баги, рефлексія щодо ШІ, результати прогону (#53, #54) |
-| `docs/demo_script.md` | Демо-сценарій на 3–4 хв і резервний план (#55) |
+| `README.md` | Опис продукту, Quickstart, Scope Status за 31 історією MVP, змінні середовища, покажчик документації |
+| `docs/README.md` | Покажчик: що лежить у кожній папці `docs/` |
+| `docs/code-freeze/` | Усе для викладача на фінальному етапі: `README.md` (порядок читання за трьома критеріями), `spec.md` (межі етапу, рішення, критерії RP; був `docs/scenarios/code_freeze.md`), `dev-guide.md` (довідник розробника: покрокові сценарії, команди, CI, телефон через HTTPS, нотатки реалізації), `demo_script.md` (демо на 3–4 хв і резервний план, #55) |
+| `docs/requirements/` | `requirements.md` — специфікація MVP; `scenarios/` — межі й критерії приймання наскрізних сценаріїв: [booking_flow.md](docs/requirements/scenarios/booking_flow.md), [checkin_admin_flow.md](docs/requirements/scenarios/checkin_admin_flow.md) |
+| `docs/architecture/` | `adr/` — вісім запропонованих архітектурних рішень; `contracts/` — схема даних, специфікація API, формат помилок |
+| `docs/testing/` | `testing-strategy.md` — що автоматизуємо, що перевіряємо вручну, рівні й дані тестів (#47); `testing-report.md` — матриця покриття, ручний чекліст, баги, рефлексія щодо ШІ, результати прогону (#53, #54) |
+| `docs/early-stages/` | Матеріали перших етапів курсу, не для оцінювання: `project-background.md` (проблема, аудиторія, ідея, результати дослідження; з README), `project_context.md`, `project_digest.md`, `requirements_digest.md` (технічний аналіз вимог) |
 | `prompts/` | Збережені промпти етапів роботи |
 | `results/` | Результати аналізу, історії та критерії приймання |
 
@@ -188,7 +184,7 @@ git diff --stat
 
 ## 6. Інваріанти Roomly
 
-Нижче — вимоги повного MVP. QR-підтвердження, автоскасування, відлік і повідомлення в застосунку підключені другим сценарієм; адміністративне скасування (US-A.6) і бронювання розпочатого слота (US-2.6) додано рішенням Code Freeze (#107) і реалізовано (#110–#112, #114, #115; екран каталогу US-2.6 — #113); push — ні. Для поточного стану діють межі §2, [checkin_admin_flow.md](docs/scenarios/checkin_admin_flow.md) і [code_freeze.md](docs/scenarios/code_freeze.md).
+Нижче — вимоги повного MVP. QR-підтвердження, автоскасування, відлік і повідомлення в застосунку підключені другим сценарієм; адміністративне скасування (US-A.6) і бронювання розпочатого слота (US-2.6) додано рішенням Code Freeze (#107) і реалізовано (#110–#112, #114, #115; екран каталогу US-2.6 — #113); push — ні. Для поточного стану діють межі §2, [checkin_admin_flow.md](docs/requirements/scenarios/checkin_admin_flow.md) і [code_freeze.md](docs/code-freeze/spec.md).
 
 - Один слот одночасно має не більше одного живого бронювання: «активне» або «підтверджене». Захист має працювати при паралельних запитах і на рівні сховища.
 - Студент бачить свої бронювання й скасовує власне активне бронювання. Адміністративні права перевіряються на сервері.

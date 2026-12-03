@@ -1,7 +1,7 @@
 # Схема збереження даних Roomly (MVP)
 
 **Дата:** 2026-10-30
-**Джерела:** `docs/requirements_digest.md` (§2–§8: сутності, життєвий цикл, BR, FB, TA, G); `docs/adr/0004-data-storage.md`, `0005`, `0006`; `results/3.5_acceptance_criteria_result.md` (§2, SYS-AC-01…10, §3.1, §3.3, Q01…Q18); `docs/project_digest.md` (§5, §6, §9). Пов'язані контракти: [api_spec.md](api_spec.md), [error_format.md](error_format.md). Промпт: [prompts/4.3_technical_contracts.md](../../prompts/4.3_technical_contracts.md).
+**Джерела:** `docs/early-stages/requirements_digest.md` (§2–§8: сутності, життєвий цикл, BR, FB, TA, G); `docs/architecture/adr/0004-data-storage.md`, `0005`, `0006`; `results/3.5_acceptance_criteria_result.md` (§2, SYS-AC-01…10, §3.1, §3.3, Q01…Q18); `docs/early-stages/project_digest.md` (§5, §6, §9). Пов'язані контракти: [api_spec.md](api_spec.md), [error_format.md](error_format.md). Промпт: [prompts/4.3_technical_contracts.md](../../../prompts/4.3_technical_contracts.md).
 
 СУБД — SQLite, ORM — Prisma 7.10.1 (ADR-0004). Тут лише контракт: файл `schema.prisma` створюється на кроці 4.4 й реалізації історій за цим документом.
 
@@ -210,7 +210,7 @@
 ## 8. Seed
 
 - **Обов'язковий, ідемпотентний (TA-2, SYS-AC-08):** створює адміністратора з пошти й пароля зі змінних середовища (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` **[Пропозиція]** щодо назв). Якщо користувач із цією поштою вже існує, seed його не змінює. Пароля в коді немає; без змінних seed завершується помилкою з поясненням.
-- **Демо-дані — окремий ідемпотентний seed** **[Пропозиція]** (P1, P2 у `docs/scenarios/code_freeze.md`, #116): кімнати й слоти на найближчі дні та демо-студент з роллю `student` зі змінних `DEMO_STUDENT_EMAIL`, `DEMO_STUDENT_PASSWORD`, `DEMO_STUDENT_NAME`. Запускається зі `npm run setup` після seed адміністратора, тобто з `npm run dev` і `npm run dev:tunnel`, а також окремо: `npm run db:seed:demo -w server`. Слоти створюються **відносно поточного моменту** запуску. Наявних користувачів і кімнат seed не змінює, нічого не видаляє й бронювань не створює. Без змінних `DEMO_STUDENT_*` (старий `.env`) студента пропускає з підказкою, а не падає; пароль у вивід не друкується.
+- **Демо-дані — окремий ідемпотентний seed** **[Пропозиція]** (P1, P2 у `docs/code-freeze/spec.md`, #116): кімнати й слоти на найближчі дні та демо-студент з роллю `student` зі змінних `DEMO_STUDENT_EMAIL`, `DEMO_STUDENT_PASSWORD`, `DEMO_STUDENT_NAME`. Запускається зі `npm run setup` після seed адміністратора, тобто з `npm run dev` і `npm run dev:tunnel`, а також окремо: `npm run db:seed:demo -w server`. Слоти створюються **відносно поточного моменту** запуску. Наявних користувачів і кімнат seed не змінює, нічого не видаляє й бронювань не створює. Без змінних `DEMO_STUDENT_*` (старий `.env`) студента пропускає з підказкою, а не падає; пароль у вивід не друкується.
 
 ## 9. Залежності від відкритих питань
 

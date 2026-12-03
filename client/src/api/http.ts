@@ -1,6 +1,6 @@
 import { ERROR_CODES, type ErrorCode } from '@roomly/shared';
 
-// Сервер відповів помилкою в єдиному форматі (docs/contracts/error_format.md).
+// Сервер відповів помилкою в єдиному форматі (docs/architecture/contracts/error_format.md).
 // Текст для користувача клієнт обирає за code, а не за message.
 export class ApiError extends Error {
   constructor(
