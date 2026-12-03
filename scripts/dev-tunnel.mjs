@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = path.join(root, '.env');
-if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const NGROK_MISSING =
   'команду `ngrok` не знайдено. Встановіть ngrok і виконайте `ngrok config add-authtoken <токен>` (див. README).';
@@ -37,49 +36,63 @@ function warnIfDefaultAdminPassword() {
   }
 }
 
-const domain = (process.env.TUNNEL_DOMAIN ?? '').trim();
-if (!domain) {
-  fail(
-    'у .env не задано TUNNEL_DOMAIN. Вкажіть статичний домен ngrok без https:// і без шляху, наприклад ' +
-      'TUNNEL_DOMAIN="my-name.ngrok-free.app" (див. README, розділ «Перевірка на телефоні через HTTPS»).',
-  );
-}
-// Лише ім'я хоста: схема, порт чи шлях зламали б allowedHosts у Vite й аргумент ngrok.
-if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(domain) || !domain.includes('.')) {
-  fail(`TUNNEL_DOMAIN="${domain}" не схожий на ім'я хоста. Потрібен лише домен, без https:// і без шляху.`);
+// Порожнє значення означає типовий порт, як у client/vite.config.ts (#144): з `??` ngrok отримав би
+// порожній аргумент порту.
+export function resolveClientPort(value) {
+  return value || '5173';
 }
 
-if (process.argv.includes('--check')) {
-  // Перевіряємо ngrok до старту серверів: інакше помилка з'явилась би лише всередині concurrently,
-  // коли сервер і клієнт уже запущені.
-  const ngrok = spawnSync('ngrok', ['version'], { stdio: 'ignore' });
-  if (ngrok.error?.code === 'ENOENT') fail(NGROK_MISSING);
-  if (ngrok.error || ngrok.status !== 0) {
+function main() {
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+  const domain = (process.env.TUNNEL_DOMAIN ?? '').trim();
+  if (!domain) {
     fail(
-      `ngrok знайдено, але \`ngrok version\` завершився з помилкою (${ngrok.error?.message ?? `код ${ngrok.status}`}).`,
+      'у .env не задано TUNNEL_DOMAIN. Вкажіть статичний домен ngrok без https:// і без шляху, наприклад ' +
+        'TUNNEL_DOMAIN="my-name.ngrok-free.app" (див. README, розділ «Перевірка на телефоні через HTTPS»).',
     );
   }
-  warnIfDefaultAdminPassword();
-  console.log(`Тунель: https://${domain} → http://localhost:${process.env.CLIENT_PORT ?? '5173'}`);
-  process.exit(0);
+  // Лише ім'я хоста: схема, порт чи шлях зламали б allowedHosts у Vite й аргумент ngrok.
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(domain) || !domain.includes('.')) {
+    fail(`TUNNEL_DOMAIN="${domain}" не схожий на ім'я хоста. Потрібен лише домен, без https:// і без шляху.`);
+  }
+
+  const port = resolveClientPort(process.env.CLIENT_PORT);
+
+  if (process.argv.includes('--check')) {
+    // Перевіряємо ngrok до старту серверів: інакше помилка з'явилась би лише всередині concurrently,
+    // коли сервер і клієнт уже запущені.
+    const ngrok = spawnSync('ngrok', ['version'], { stdio: 'ignore' });
+    if (ngrok.error?.code === 'ENOENT') fail(NGROK_MISSING);
+    if (ngrok.error || ngrok.status !== 0) {
+      fail(
+        `ngrok знайдено, але \`ngrok version\` завершився з помилкою (${ngrok.error?.message ?? `код ${ngrok.status}`}).`,
+      );
+    }
+    warnIfDefaultAdminPassword();
+    console.log(`Тунель: https://${domain} → http://localhost:${port}`);
+    process.exit(0);
+  }
+
+  // Токен ngrok береться з локальної конфігурації ngrok (`ngrok config add-authtoken …`), не з репозиторію.
+  const child = spawn('ngrok', ['http', port, '--url', `https://${domain}`], {
+    stdio: 'inherit',
+    shell: false,
+  });
+
+  child.on('error', (err) => {
+    if (err.code === 'ENOENT') fail(NGROK_MISSING);
+    fail(err.message);
+  });
+  child.on('exit', (code) => process.exit(code ?? 0));
+
+  // Якщо `concurrently -k` чи Ctrl+C зупиняє обгортку, ngrok не повинен лишитися працювати: інакше він
+  // займе статичний домен, і наступний запуск тунелю впаде з помилкою про активну сесію.
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => child.kill(signal));
+  }
+  process.on('exit', () => child.kill());
 }
 
-const port = process.env.CLIENT_PORT ?? '5173';
-// Токен ngrok береться з локальної конфігурації ngrok (`ngrok config add-authtoken …`), не з репозиторію.
-const child = spawn('ngrok', ['http', port, '--url', `https://${domain}`], {
-  stdio: 'inherit',
-  shell: false,
-});
-
-child.on('error', (err) => {
-  if (err.code === 'ENOENT') fail(NGROK_MISSING);
-  fail(err.message);
-});
-child.on('exit', (code) => process.exit(code ?? 0));
-
-// Якщо `concurrently -k` чи Ctrl+C зупиняє обгортку, ngrok не повинен лишитися працювати: інакше він
-// займе статичний домен, і наступний запуск тунелю впаде з помилкою про активну сесію.
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => child.kill(signal));
-}
-process.on('exit', () => child.kill());
+// Тест імпортує resolveClientPort, тож тунель і читання .env запускаються лише при прямому запуску скрипта.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
