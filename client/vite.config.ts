@@ -23,7 +23,9 @@ export function resolveAppTimezone(value: string | undefined): string {
 export function createClientConfig(mode: string, envDir: string = repoRoot): UserConfig {
   // Один .env у корені репозиторію для клієнта й сервера (ADR-0007).
   const env = loadEnv(mode, envDir, '');
-  const serverPort = env.SERVER_PORT ?? '3000';
+  // Порожнє значення означає типове, як на сервері й для APP_TIMEZONE (#144): `??` пропустив би '',
+  // і проксі пішов би на `http://localhost:`, а клієнт — на порт 0.
+  const serverPort = env.SERVER_PORT || '3000';
   // Домен HTTPS-тунеля для перевірки на телефоні (issue #57): Vite відхиляє невідомі хости,
   // тож без нього телефон отримає «Blocked host». Порожнє значення: інших хостів не відкриваємо.
   const tunnelDomain = (env.TUNNEL_DOMAIN ?? '').trim();
@@ -36,7 +38,7 @@ export function createClientConfig(mode: string, envDir: string = repoRoot): Use
     define: { __APP_TIMEZONE__: JSON.stringify(appTimezone) },
     plugins: [react()],
     server: {
-      port: Number(env.CLIENT_PORT ?? 5173),
+      port: Number(env.CLIENT_PORT || 5173),
       strictPort: true,
       allowedHosts: tunnelDomain ? [tunnelDomain] : [],
       // Клієнт і API на одному походженні: без CORS і окремого HTTPS для API (ADR-0002, ADR-0005).

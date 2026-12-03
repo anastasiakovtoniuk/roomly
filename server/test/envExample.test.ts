@@ -1,7 +1,16 @@
-// Синхронність .env.example з кодом і перевірка SERVER_PORT (#117, RP-03, RP-08). Без БД.
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+// Синхронність .env.example з кодом, перевірка SERVER_PORT і порожні порти (#117, #144, RP-03, RP-08). Без БД.
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { UserConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createClientConfig } from '../../client/vite.config';
@@ -160,11 +169,29 @@ describe('.env.example і код (RP-03, RP-08)', () => {
     });
     expect(fromTemplate).toEqual(withoutEnv);
 
-    // Тунель запускається під час імпорту, тож його типовий порт звіряємо з джерелом.
-    const tunnel = readRepoFile('scripts/dev-tunnel.mjs');
-    const tunnelDefaults = [...tunnel.matchAll(/process\.env\.CLIENT_PORT \?\? '(\d+)'/g)].map((m) => m[1]);
-    expect(tunnelDefaults.length).toBeGreaterThan(0);
-    expect(new Set(tunnelDefaults)).toEqual(new Set([template.get('CLIENT_PORT')]));
+    // Тунель: та сама функція, що дає порт для `ngrok http` і для повідомлення `--check`.
+    const { resolveClientPort } = await loadTunnelModule();
+    expect(resolveClientPort(undefined)).toBe(template.get('CLIENT_PORT'));
+  });
+
+  // #144: порожнє значення в .env означає типове і для клієнта, і для тунелю, як уже для сервера.
+  it('RP-03: порожні CLIENT_PORT і SERVER_PORT дають клієнту порт 5173 і проксі на 3000', () => {
+    for (const name of ['SERVER_PORT', 'CLIENT_PORT', 'APP_TIMEZONE', 'TUNNEL_DOMAIN'])
+      vi.stubEnv(name, undefined);
+    const envDir = makeTempDir();
+    writeFileSync(path.join(envDir, '.env'), 'CLIENT_PORT=\nSERVER_PORT=\n');
+
+    const { port, proxy } = clientDefaults(createClientConfig('development', envDir));
+
+    expect(port).toBe(5173);
+    expect(proxy).toBe('http://localhost:3000');
+  });
+
+  it('RP-03: порожній CLIENT_PORT дає тунелю порт 5173, заданий береться як є', async () => {
+    const { resolveClientPort } = await loadTunnelModule();
+
+    expect(resolveClientPort('')).toBe('5173');
+    expect(resolveClientPort('5180')).toBe('5180');
   });
 
   it('RP-03: DATABASE_URL у шаблоні веде на dev.db, а не на тестову test.db', () => {
@@ -193,6 +220,12 @@ describe('.env.example і код (RP-03, RP-08)', () => {
     expect(secretRulesMatched('roomly-admin-dev')).toEqual([]);
   });
 });
+
+// Скрипт тунелю — JavaScript без оголошень типів, тож шлях не літерал, а тип результату вказано явно.
+// Імпорт не запускає тунель: main() викликається лише при прямому запуску скрипта (#144).
+async function loadTunnelModule(): Promise<{ resolveClientPort: (value: string | undefined) => string }> {
+  return import(pathToFileURL(path.join(repoRoot, 'scripts/dev-tunnel.mjs')).href);
+}
 
 async function loadEnvModule() {
   vi.resetModules();

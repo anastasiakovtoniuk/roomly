@@ -35,8 +35,8 @@
 | Змінна | Типове значення | Обов'язкова | Хто читає | Призначення |
 | --- | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./prisma/dev.db` | ні | `server/src/config/env.ts` (сервер, Prisma, міграції) | Файл бази SQLite; відносний шлях рахується від `server/`. Тести використовують окрему `prisma/test.db` |
-| `SERVER_PORT` | `3000` | ні (не залишайте порожнім) | `server/src/config/env.ts`, `client/vite.config.ts` (проксі `/api`) | Порт API-сервера; ціле число 1…65535, некоректне значення зупиняє сервер із поясненням. Порожнє значення сервер приймає як `3000`, але проксі клієнта — ні |
-| `CLIENT_PORT` | `5173` | ні (не залишайте порожнім) | `client/vite.config.ts`, `scripts/dev-tunnel.mjs` | Порт клієнта Vite: застосунок відкривається на `http://localhost:5173` |
+| `SERVER_PORT` | `3000` | ні | `server/src/config/env.ts`, `client/vite.config.ts` (проксі `/api`) | Порт API-сервера; ціле число 1…65535, некоректне значення зупиняє сервер із поясненням. Порожнє значення сервер і проксі клієнта приймають як `3000` |
+| `CLIENT_PORT` | `5173` | ні | `client/vite.config.ts`, `scripts/dev-tunnel.mjs` | Порт клієнта Vite: застосунок відкривається на `http://localhost:5173`; на нього ж веде тунель. Порожнє значення — `5173` |
 | `APP_TIMEZONE` | `Europe/Kyiv` | ні | `server/src/config/env.ts`, `client/vite.config.ts` | Часовий пояс університету для дати слота й часу на екрані (G9, гіпотеза); невідома назва зупиняє запуск |
 | `TUNNEL_DOMAIN` | порожнє | лише для `npm run dev:tunnel` | `scripts/dev-tunnel.mjs`, `client/vite.config.ts` | Статичний домен ngrok без `https://`; Vite приймає звернення лише з нього |
 | `ADMIN_EMAIL` | `admin@roomly.local` | так (для seed) | `server/prisma/seed.ts` | Пошта адміністратора, якого створює seed під час `npm run dev` |
