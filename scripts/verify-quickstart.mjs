@@ -55,20 +55,35 @@ function freePort() {
 
 let tempDir = null;
 let serverProcess = null;
+let currentStep = null;
 let cleanedUp = false;
 
-function stopServer() {
-  if (!serverProcess || serverProcess.exitCode !== null || serverProcess.signalCode !== null) {
-    return Promise.resolve();
+function isRunning(child) {
+  return child !== null && child.exitCode === null && child.signalCode === null;
+}
+
+// Зупиняє процес разом із нащадками. Крок setup — це оболонка → npm → tsx: `kill()` оболонки лишив би
+// npm і tsx працювати. На Windows дерево зупиняє taskkill; на POSIX крок запущено окремою групою
+// процесів, і сигнал іде всій групі.
+function killTree(child, signal) {
+  if (!isRunning(child)) return;
+  if (isWindows) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
   }
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    child.kill(signal);
+  }
+}
+
+function stopServer() {
+  if (!isRunning(serverProcess)) return Promise.resolve();
   const child = serverProcess;
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      // Сервер не завершився за 5 с: на Windows сигнали не доходять до дочірніх процесів, тож дерево
-      // процесів зупиняємо через taskkill.
-      if (isWindows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-      else child.kill('SIGKILL');
-    }, 5_000);
+    // Сервер не завершився за 5 с після звичайного сигналу — зупиняємо примусово.
+    const timer = setTimeout(() => killTree(child, 'SIGKILL'), 5_000);
     child.once('exit', () => {
       clearTimeout(timer);
       resolve();
@@ -80,6 +95,7 @@ function stopServer() {
 async function cleanup() {
   if (cleanedUp) return;
   cleanedUp = true;
+  killTree(currentStep, 'SIGKILL');
   await stopServer();
   if (tempDir) {
     // На Windows SQLite відпускає файл не миттєво після виходу процесу, тому кілька повторів.
@@ -116,16 +132,36 @@ function setupSteps() {
 // Команда з package.json виконується через оболонку, як її виконав би npm (і npm.cmd на Windows).
 function runCommand(command, env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, { cwd: root, env, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, {
+      cwd: root,
+      env,
+      shell: true,
+      detached: !isWindows,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    currentStep = child;
     let output = '';
+    let timedOut = false;
     child.stdout.on('data', (chunk) => (output += chunk));
     child.stderr.on('data', (chunk) => (output += chunk));
-    const timer = setTimeout(() => child.kill(), COMMAND_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree(child, 'SIGKILL');
+    }, COMMAND_TIMEOUT_MS);
     child.on('error', reject);
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
       clearTimeout(timer);
+      currentStep = null;
       if (code === 0) resolve(output);
-      else reject(new Error(`\`${command}\` завершився з кодом ${code}:\n${redact(output)}`));
+      else if (timedOut) {
+        reject(
+          new Error(
+            `\`${command}\` не завершився за ${COMMAND_TIMEOUT_MS / 1000} с і зупинений:\n${redact(output)}`,
+          ),
+        );
+      } else {
+        reject(new Error(`\`${command}\` завершився з кодом ${code ?? signal}:\n${redact(output)}`));
+      }
     });
   });
 }
