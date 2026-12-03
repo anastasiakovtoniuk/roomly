@@ -42,6 +42,9 @@
 | `ADMIN_EMAIL` | `admin@roomly.local` | так (для seed) | `server/prisma/seed.ts` | Пошта адміністратора, якого створює seed під час `npm run dev` |
 | `ADMIN_PASSWORD` | `roomly-admin-dev` | так (для seed) | `server/prisma/seed.ts`, `scripts/dev-tunnel.mjs` | Пароль адміністратора, щонайменше 8 символів; тунель попереджає, якщо пароль лишився з шаблону |
 | `ADMIN_NAME` | `Адміністратор Roomly` | так (для seed) | `server/prisma/seed.ts` | Ім'я адміністратора |
+| `DEMO_STUDENT_EMAIL` | `student@roomly.local` | ні | `server/prisma/seed-demo.ts` | Пошта демо-студента (роль `student`), якого створює демо-seed під час `npm run dev`; без змінних `DEMO_STUDENT_*` демо-seed пропускає студента з підказкою |
+| `DEMO_STUDENT_PASSWORD` | `roomly-student-dev` | ні | `server/prisma/seed-demo.ts`, `scripts/dev-tunnel.mjs` | Пароль демо-студента, щонайменше 8 символів; тунель попереджає, якщо пароль лишився з шаблону |
+| `DEMO_STUDENT_NAME` | `Демо Студент` | ні | `server/prisma/seed-demo.ts` | Ім'я демо-студента |
 
 - **Наявний `.env` не оновлюється.** `npm run dev` копіює шаблон у `.env`, лише якщо `.env` ще немає. Якщо в `.env.example` з'явилась нова змінна, додайте її у свій `.env` вручну. Seed не змінює вже створеного адміністратора.
 - **`.env` не комітиться:** `.gitignore` ігнорує `.env` і `.env.*` (крім `.env.example`) та файли баз `*.db`. Токен ngrok зберігається лише в локальній конфігурації ngrok, а не в `.env` чи шаблоні.
