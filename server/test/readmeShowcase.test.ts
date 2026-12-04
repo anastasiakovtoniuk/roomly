@@ -71,6 +71,14 @@ function relativeLinks(markdown: string): string[] {
     .filter((target) => target !== '' && !/^([a-z][a-z0-9+.-]*:|\/)/i.test(target));
 }
 
+// Усі файли клієнта, крім тестів: звідси беруться тексти інтерфейсу.
+function listClientSources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return listClientSources(full);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
+  });
+}
 function parseEnvExample(): Map<string, string> {
   const vars = new Map<string, string>();
   for (const line of read('.env.example').split('\n')) {
@@ -166,6 +174,17 @@ describe('Вітрина репозиторію: README', () => {
     expect(steps.length).toBeLessThanOrEqual(5);
   });
 
+  it('RP-17: назви кнопок, пунктів меню й статусів у кроках сценарію існують в інтерфейсі клієнта', () => {
+    const steps = sectionBody('Як перевірити роботу програми').filter((line) => /^\d+\.\s/.test(line));
+    const labels = steps.flatMap((step) => [...step.matchAll(/«([^»]+)»/g)].map((m) => m[1] ?? ''));
+    expect(labels.length).toBeGreaterThan(0);
+    const clientSource = listClientSources(path.join(repoRoot, 'client/src'))
+      .map((file) => readFileSync(file, 'utf8'))
+      .join('\n');
+    for (const label of labels) {
+      expect(clientSource, `у кроках README згадано «${label}», якого немає в client/src`).toContain(label);
+    }
+  });
   it('RP-18: відносні посилання README ведуть на наявні файли, а якорі — на наявні заголовки', () => {
     expectLinksResolve('README.md');
   });
