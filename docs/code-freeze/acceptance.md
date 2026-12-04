@@ -11,7 +11,7 @@
 | «Статус MVP» охоплює 31 історію, без «реалізовано» без доказу (RP-05) | ◐ | 31 рядок історій є; відповідність кожного доказу коду в цьому прогоні не звірялась |
 | «Карта репозиторію» описує `client/`, `server/`, `shared/`, `docs/`, `prompts/`, `results/`, `scripts/`, `.github/` (RP-16) | ✅ | README, розділ «Карта репозиторію» |
 | `docs/` розкладено за призначенням, у корені лише `README.md` (RP-14) | ✅ | `readmeShowcase.test.ts` (RP-14); `ls docs` — `README.md` і 5 тек |
-| Відносні посилання README, `docs/README.md`, `AGENTS.md`, `CLAUDE.md` працюють (RP-18, RP-09) | ✅ | `server/test/docsCommands.test.ts` (README, AGENTS.md, CLAUDE.md); ручний обхід `docs/README.md`, `docs/code-freeze/*`, `docs/testing/*`: 89 посилань, битих немає |
+| Відносні посилання README, `docs/README.md`, `AGENTS.md`, `CLAUDE.md` працюють (RP-18, RP-09) | ✅ | `server/test/docsCommands.test.ts` перевіряє всі чотири файли; додатково вручну `docs/code-freeze/*`, `docs/testing/*`: битих посилань немає |
 
 ## Критерій 2. Локальний запуск
 
@@ -21,7 +21,7 @@
 | `npm install` і `npm run dev` на чистому клоні з Node 22 без ручних кроків: health `ok`, ≥ 3 кімнат зі слотами, вхід обох демо-акаунтів (RP-02) | ✅ | Протокол нижче, кроки 2–6 |
 | `.env.example` перелічує всі 11 змінних із коментарями, значення працюють «як є» (RP-03) | ✅ | `server/test/envExample.test.ts`; `verify:quickstart` (RP-03 OK); `.env` створено без редагування |
 | Seed ідемпотентний, нічого не видаляє (RP-04) | ✅ | Перезапуск: «уже існує, без змін», бронювання збереглися; `verify:quickstart` (RP-04 OK) |
-| `npm run verify:quickstart` зелений локально й у CI (RP-06) | ✅ | Чистий клон: код 0; CI-job `quickstart` на PR #156: SUCCESS |
+| `npm run verify:quickstart` зелений локально й у CI (RP-06) | ✅ | Чистий клон: код 0. CI-job `quickstart` для цього PR — після push; останній прогін на базі (PR #156, head `97a1599`): SUCCESS |
 | `npm ci`, lint, format:check, typecheck, test, build зелені; `git status` без змін (RP-07) | ✅ | Протокол нижче, кроки 10–11 |
 | Секретів немає: `.env` і `*.db` не відстежуються, приватних значень немає в `client/dist`, вивід seed без паролів (RP-08) | ✅ | `git ls-files`; пошук значень у `client/dist` — 0 збігів; `verify:quickstart` (RP-08 OK) |
 | Шлях із пробілами, кирилицею, OneDrive; Node 24 | ⬜ | Ручна перевірка Валентини (чекліст у PR #140) |

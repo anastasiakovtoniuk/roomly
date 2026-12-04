@@ -406,7 +406,7 @@ Smoke-чекліст інтерфейсу (#53): те, що автотести �
 
 Сценарії через API на `C:\roomly-clean` (паролі — дані з README, не друкувалися): вхід адміністратора й демо-студента — 200; каталог — 4 кімнати по 8 вільних слотів на завтра; бронювання — 201, `active`; скасування адміністратором — 200, `cancelled_by_admin`, запис у `scope=past`, не в `upcoming`; після перезапуску бронювання й сесія збереглися, seed нічого не дублює; бронювання розпочатого слота — 201, дедлайн = момент бронювання + 15 хв; після дедлайну фоновий таймер автоскасував його за 21 с, слот повернувся з `releasedByAutoCancel: true`, інший студент забронював його — 201. Значень приватних змінних у `client/dist` немає (0 збігів у 4 файлах).
 
-Тест `server/test/docsCommands.test.ts` (#140, ще не злитий у базу) у ці числа не входить: на базовому коміті його немає. У робочій копії з ним — сервер 24 файли, 421/421.
+Тест `server/test/docsCommands.test.ts` (#140, ще не злитий у базу) у ці числа не входить: на базовому коміті його немає. У робочій копії з ним сервер має 24 файли й 422 тести; `docsCommands.test.ts` — 6/6 і на Node 22, і на Node 24. Повний прогін робочої копії на Node 24 при завантаженні процесора ~97% (сторонні програми) дав 9 тайм-аутів (ліміт 5 с) у 5 файлах, яких PR не торкається; повторний прогін цих файлів — 138/138. На Node 22 повний прогін робочої копії не показовий: її `node_modules` зібрано під Node 24, нативний модуль SQLite падає з `ERR_DLOPEN_FAILED`, тож для Node 22 доказом є чистий клон.
 
 **Спостереження без дефекту:** `npm install` і `npm ci` повідомляють `13 vulnerabilities (9 moderate, 3 high, 1 critical)` у `npm audit`; Prisma під час `npm run dev` показує банер «Update available 7.10.1 -> 8.0.0-rc.40» (оновлювати заборонено, `AGENTS.md` §4); якщо відкрити `http://localhost:5173/api/health` у перші секунди, Vite уже працює, а API ще ні — проксі пише `ECONNREFUSED`, за кілька секунд відповідь `ok`.
 
@@ -423,10 +423,10 @@ Smoke-чекліст інтерфейсу (#53): те, що автотести �
 | RP-03 | ✅ | `server/test/envExample.test.ts`; `verify:quickstart` (11 змінних); `.env` з шаблону працює без редагування |
 | RP-04 | ✅ | Повторний `npm run dev`: «уже існує, без змін», бронювання збереглися; `verify:quickstart` (кімнат 4→4, слотів 112→112) |
 | RP-05 | ◐ | `docs/code-freeze/scope-status.md`: 31 історія й розділ Post-MVP, README посилається; відповідність кожного доказу коду не звірялась |
-| RP-06 | ✅ | `verify:quickstart` — 0 на чистому клоні; CI-job `quickstart` на PR #156 — SUCCESS |
+| RP-06 | ✅ | `verify:quickstart` — 0 на чистому клоні (коміт `2a9dae9`). CI-job `quickstart` для цього PR з'явиться після push; останній прогін job на базі — PR #156 (head `97a1599`): SUCCESS |
 | RP-07 | ✅ | `C:\roomly-clean-ci`: `npm ci`, lint, format:check, typecheck, test, build — 0; `git status` порожній після `npm ci` і `npm run dev` |
 | RP-08 | ✅ | `.env` і `*.db` не відстежуються; `client/dist` без приватних значень; `verify:quickstart` (вивід seed без паролів) |
-| RP-09 | ✅ | `server/test/docsCommands.test.ts` (#140): команди `npm run` README, посилання README/AGENTS.md/CLAUDE.md, застарілі твердження; три мутації — червоні |
+| RP-09 | ✅ | `server/test/docsCommands.test.ts` (#140): команди `npm run` README, посилання README, `docs/README.md`, AGENTS.md, CLAUDE.md, застарілі твердження. Мутації: перейменування `verify:quickstart` у `package.json` → червоний тест команд; прибраний `docs/code-freeze/env-variables.md` → червоний тест посилань README; рядки `--branch feature/checkin-admin`, «Поки … не злитий у `main`», «#56» у README (по одному) → червоний тест застарілих тверджень |
 | RP-10 | ⬜ | Подання на DistEdu робить людина з доступом до курсу |
 | RP-11 | ✅ | `server/test/adminCancel.ac.test.ts` (#114) зелений; через API: `cancelled_by_admin`, запис у «Минулих» |
 | RP-12 | ✅ | `server/test/releasedSlots.ac.test.ts` (#115) зелений; через API: бронювання розпочатого слота, автоскасування, `releasedByAutoCancel: true`, повторне бронювання |
@@ -435,4 +435,4 @@ Smoke-чекліст інтерфейсу (#53): те, що автотести �
 | RP-15 | ✅ | `readmeShowcase.test.ts` (RP-15) |
 | RP-16 | ✅ | README, «Карта репозиторію»: усі 8 тек із посиланнями |
 | RP-17 | ◐ | `readmeShowcase.test.ts` (RP-17); кроки сценарію пройдено через API, у браузері — вручну |
-| RP-18 | ✅ | `docsCommands.test.ts` і `readmeShowcase.test.ts`; ручний обхід `docs/README.md`, `docs/code-freeze/*`, `docs/testing/*`: 89 посилань, битих немає |
+| RP-18 | ✅ | `docsCommands.test.ts` перевіряє посилання README, `docs/README.md`, `AGENTS.md`, `CLAUDE.md` (усі чотири файли RP-18); `readmeShowcase.test.ts` зелений. Додатково вручну: `docs/code-freeze/*`, `docs/testing/*` — битих посилань немає |
