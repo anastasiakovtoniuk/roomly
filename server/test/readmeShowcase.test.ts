@@ -12,8 +12,10 @@ function read(relative: string): string {
 }
 
 // Орієнтир довжини README за S3 (docs/code-freeze/spec.md, 8.2): до 200 рядків. Порожні рядки не рахуємо,
-// бо Quickstart (по команді в блоці), «Змінні середовища» й «Статус MVP» належать іншим issues і вже займають
-// понад 130 рядків; метою є заборона щоденника й чернеток, а не вигляд розмітки.
+// бо Quickstart (по команді в блоці), «Змінні середовища» й «Статус MVP» належать іншим issues і разом
+// займають ≈134 рядки (на момент #139). Ліміт лишає запас під вітрину, але не фіксує поточну довжину: його
+// мета — відсікти щоденник і чернетки (колишній README мав 430 рядків), а не вигляд розмітки. Звузити його
+// можна лише за рішенням команди, бо S3 — рішення команди.
 const README_MAX_LINES = 200;
 
 interface Section {
@@ -196,11 +198,14 @@ describe('Вітрина репозиторію: документація', () =
     expect(existsSync(path.join(repoRoot, 'docs/README.md'))).toBe(true);
     const entries = readdirSync(path.join(repoRoot, 'docs'), { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name)).toEqual(['README.md']);
+    // Жорсткість навмисна (S1, spec 8.8): нова тека в docs/ — це зміна структури, тож її додають одночасно в
+    // spec, `docs/README.md` і цей список.
     expect(
       entries
         .filter((e) => e.isDirectory())
         .map((e) => e.name)
         .sort(),
+      'у docs/ має бути рівно п’ять тек за S1; нову теку додайте в spec 8.8, docs/README.md і цей тест',
     ).toEqual(['architecture', 'code-freeze', 'early-stages', 'requirements', 'testing']);
   });
 
