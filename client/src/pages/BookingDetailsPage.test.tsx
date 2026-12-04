@@ -82,4 +82,15 @@ describe('Дії в деталях бронювання', () => {
     expect(screen.queryByRole('link', { name: 'Підтвердити присутність' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Скасувати бронювання' })).toBeNull();
   });
+
+  it('US-A.6, US-X.3-AC-01: скасоване адміністратором — статус, пояснення й жодної дії', async () => {
+    respondWith('cancelled_by_admin');
+    renderPage();
+
+    expect(await screen.findByText('Скасовано адміністратором')).toBeTruthy();
+    expect(screen.getByText('Це бронювання скасував адміністратор.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Підтвердити присутність' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Скасувати бронювання' })).toBeNull();
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
 });

@@ -1,4 +1,4 @@
-// Об'єкти й тіла відповідей — docs/contracts/api_spec.md §2, §5–9.
+// Об'єкти й тіла відповідей — docs/architecture/contracts/api_spec.md §2, §5–9.
 // Дата-час — рядок ISO 8601 в UTC (TA-4).
 import type { BookingStatus, CheckInResultKind, UserRole } from './domain';
 
@@ -98,6 +98,12 @@ export interface CheckInResult {
 // GET /api/admin/bookings
 export interface AdminBookingListResponse {
   bookings: AdminBooking[];
+  serverTime: string;
+}
+
+// POST /api/admin/bookings/:bookingId/cancel (US-A.6)
+export interface AdminBookingResponse {
+  booking: AdminBooking;
   serverTime: string;
 }
 

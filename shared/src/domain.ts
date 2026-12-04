@@ -1,7 +1,19 @@
-// Значення й константи з docs/contracts/data_model.md §2 та api_spec.md §11.
+// Значення й константи з docs/architecture/contracts/data_model.md §2 та api_spec.md §11.
 
-export const BOOKING_STATUSES = ['active', 'confirmed', 'cancelled_by_student', 'auto_cancelled'] as const;
+export const BOOKING_STATUSES = [
+  'active',
+  'confirmed',
+  'cancelled_by_student',
+  'cancelled_by_admin',
+  'auto_cancelled',
+] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+// US-A.6, рішення Code Freeze #107 (A1–A2): адміністратор переводить у `cancelled_by_admin` лише
+// `active` (будь-яке, зокрема те, що триває); `confirmed` не скасовується (BR-9). Умова оновлення
+// на сервері береться лише звідси (api_spec.md §9).
+export const ADMIN_CANCEL_STATUS = 'cancelled_by_admin' satisfies BookingStatus;
+export const ADMIN_CANCELLABLE_STATUSES = ['active'] as const satisfies readonly BookingStatus[];
 
 // Статуси, що утримують слот (BR-1); та сама умова — у частковому індексі схеми Prisma.
 export const LIVE_BOOKING_STATUSES = ['active', 'confirmed'] as const satisfies readonly BookingStatus[];

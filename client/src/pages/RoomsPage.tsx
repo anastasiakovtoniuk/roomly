@@ -9,6 +9,13 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Loader } from '../components/Loader';
 import { formatDate, formatTime, universityDate } from '../lib/dateTime';
+import {
+  SLOT_RELEASED_DESCRIPTION,
+  SLOT_RELEASED_LABEL,
+  SLOT_STARTED_HINT,
+  SLOT_STARTED_LABEL,
+  slotView,
+} from '../lib/slotView';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import styles from './RoomsPage.module.css';
 
@@ -235,27 +242,53 @@ export function RoomsPage() {
         <EmptyState title="На цю дату вільного часу немає" description="Обери іншу дату або кімнату." />
       ) : (
         <ul className={styles.slots} aria-label="Вільні слоти">
-          {currentSlots.data.slots.map((slot) => (
-            <li className={styles.slot} key={slot.id}>
-              <div>
-                <p className={styles.slotTime}>
-                  <time dateTime={slot.startsAt}>{formatTime(slot.startsAt)}</time>
-                  {' — '}
-                  <time dateTime={slot.endsAt}>{formatTime(slot.endsAt)}</time>
-                </p>
-                <p className={styles.slotDate}>{formatDate(slot.startsAt)}</p>
-              </div>
-              {canBook && (
-                <button
-                  type="button"
-                  disabled={isBooking || uncertainSlotIds.has(slot.id)}
-                  onClick={() => void handleBooking(slot)}
-                >
-                  {bookingSlotId === slot.id ? 'Бронюємо…' : 'Забронювати'}
-                </button>
-              )}
-            </li>
-          ))}
+          {currentSlots.data.slots.map((slot) => {
+            // «Триває» — за serverTime відповіді, а не за годинником клієнта (US-2.6, B1). Опитування
+            // каталогу немає: слот, що почався вже після завантаження, отримає позначку після «Оновити»
+            // чи нової дати. Бронювати його можна й без позначки — рішення ухвалює сервер.
+            const view = slotView(slot, currentSlots.data.serverTime);
+            const timeId = `slot-time-${slot.id}`;
+            const badgesId = `slot-badges-${slot.id}`;
+            return (
+              <li className={styles.slot} key={slot.id}>
+                <div className={styles.slotInfo}>
+                  {(view.started || view.released) && (
+                    <p className={styles.badges} id={badgesId}>
+                      {view.started && (
+                        <span className={`${styles.badge} ${styles.started}`}>{SLOT_STARTED_LABEL}</span>
+                      )}
+                      {view.released && (
+                        <span
+                          className={`${styles.badge} ${styles.released}`}
+                          title={SLOT_RELEASED_DESCRIPTION}
+                        >
+                          {SLOT_RELEASED_LABEL}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  <p className={styles.slotTime} id={timeId}>
+                    {view.started ? 'з ' : ''}
+                    <time dateTime={slot.startsAt}>{formatTime(slot.startsAt)}</time>
+                    {view.started ? ' до ' : ' — '}
+                    <time dateTime={slot.endsAt}>{formatTime(slot.endsAt)}</time>
+                  </p>
+                  <p className={styles.slotDate}>{formatDate(slot.startsAt)}</p>
+                  {view.started && canBook && <p className={styles.slotHint}>{SLOT_STARTED_HINT}</p>}
+                </div>
+                {canBook && (
+                  <button
+                    type="button"
+                    aria-describedby={view.started || view.released ? `${timeId} ${badgesId}` : timeId}
+                    disabled={isBooking || uncertainSlotIds.has(slot.id)}
+                    onClick={() => void handleBooking(slot)}
+                  >
+                    {bookingSlotId === slot.id ? 'Бронюємо…' : 'Забронювати'}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

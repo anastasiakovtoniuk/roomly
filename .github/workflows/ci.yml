@@ -20,3 +20,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build -w client
+
+  # Відтворюваність Quickstart (#118, RP-06): справжній шлях `npm run setup` на чистому checkout, потім
+  # автоперевірка на тимчасовій базі. Окремий job, від `check` не залежить.
+  quickstart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+      - run: npm run setup
+      - run: npm run verify:quickstart

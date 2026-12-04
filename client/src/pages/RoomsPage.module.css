@@ -241,6 +241,47 @@
   font-size: 0.75rem;
 }
 
+/* Текст слота стискається, тож довга підказка розпочатого слота переноситься, а кнопка на широкому
+   екрані лишається праворуч, як у рядках майбутніх слотів (#153, ручна перевірка #113, SM-30). */
+.slotInfo {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* Позначки слота (US-2.6): стан передає текст, колір лише підсилює його. */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 0 0.4rem;
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.started {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.released {
+  border-color: var(--color-ok);
+  color: var(--color-ok);
+}
+
+.slotHint {
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  max-width: 28rem;
+}
+
 .slot button {
   flex: 1 0 100%;
   font-size: 0.875rem;
