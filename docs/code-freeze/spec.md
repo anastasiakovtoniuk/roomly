@@ -170,7 +170,7 @@ Feature: Відтворюваність (Code Freeze)
 | S3 | Довжина README | До 200 рядків (фізичних), без заголовків з номерами issues і без щоденника реалізації; довгі таблиці («Змінні середовища», «Статус MVP») живуть у `docs/code-freeze/` | #137, #139 |
 | S4 | Що вважати реалізованим функціоналом | У «Реалізованому функціоналі» лише те, що працює; кожен пункт має доказ (автотест з ID або пройдений ручний пункт за таблицею «Статус MVP»); відкладене названо з причиною й посиланням | #137 |
 | S5 | Доступи в сценарії перевірки | Лише доступи з `.env.example` (адміністратор, демо-студент) і дані seed; жодного втручання в код або базу | #138 |
-| S6 | Посилання на перенесені розділи | Назви розділів README, на які посилаються `AGENTS.md`, `CLAUDE.md`, `docs/code-freeze/demo_script.md` та інші документи, оновлюються в усіх місцях одночасно з перенесенням | #136 |
+| S6 | Посилання на перенесені розділи | Назви розділів README, на які посилаються `AGENTS.md`, `CLAUDE.md` та інші документи, оновлюються в усіх місцях одночасно з перенесенням | #136 |
 
 ### 8.3. Цільова структура README
 
@@ -254,7 +254,7 @@ docs/
 │   ├── README.md             у якому порядку читати; три критерії оцінювання → файли
 │   ├── spec.md               межі етапу, рішення, критерії RP (був scenarios/code_freeze.md)
 │   ├── dev-guide.md          запуск, перевірки, CI, телефон через HTTPS, покрокові сценарії
-│   ├── demo_script.md        як показати продукт
+│   ├── presentation_plan.md  план виступу й демо
 │   └── acceptance.md         чекліст приймання й протокол прогону (план, створює #140)
 ├── requirements/             ЩО робить продукт
 │   ├── requirements.md
@@ -280,7 +280,7 @@ docs/
 | `docs/adr/` | `docs/architecture/adr/` |
 | `docs/contracts/` | `docs/architecture/contracts/` |
 | `docs/testing-strategy.md`, `docs/testing-report.md` | `docs/testing/` |
-| `docs/demo_script.md` | `docs/code-freeze/demo_script.md` |
+| `docs/demo_script.md` | прибрано: демо й план виступу — `docs/code-freeze/presentation_plan.md` |
 | `docs/project_context.md`, `docs/project_digest.md`, `docs/requirements_digest.md` | `docs/early-stages/` |
 | (нові файли) | `docs/README.md`, `docs/code-freeze/README.md`, `docs/code-freeze/dev-guide.md`, `docs/early-stages/project-background.md` |
 
