@@ -126,7 +126,10 @@ describe('.env.example і код (RP-03, RP-08)', () => {
       .filter(([name]) => !template.has(name))
       .map(([name, files]) => `${name} (${[...new Set(files)].join(', ')})`);
 
-    expect(missing, 'додайте змінні в .env.example з коментарем і в README «Змінні середовища»').toEqual([]);
+    expect(
+      missing,
+      'додайте змінні в .env.example з коментарем і в docs/code-freeze/env-variables.md',
+    ).toEqual([]);
   });
 
   it('RP-03: у .env.example немає змінних, яких не читає жоден файл', () => {

@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = path.join(root, '.env');
 
 const NGROK_MISSING =
-  'команду `ngrok` не знайдено. Встановіть ngrok і виконайте `ngrok config add-authtoken <токен>` (див. README).';
+  'команду `ngrok` не знайдено. Встановіть ngrok і виконайте `ngrok config add-authtoken <токен>` (див. docs/code-freeze/dev-guide.md).';
 
 function fail(message) {
   console.error(`\nТунель не запущено: ${message}\n`);
@@ -39,7 +39,7 @@ function warnIfDefaultPasswords() {
         `\nУВАГА: ${variable} у .env дорівнює публічному паролю з .env.example. Поки тунель запущено, застосунок ` +
           `доступний з інтернету, тож будь-хто, хто знає домен, може зайти як ${who}.\n` +
           `Змініть ${variable} у .env. Якщо користувач уже створений, seed його не оновить: видаліть ${user} ` +
-          '(npm run db:studio -w server) і перезапустіть, щоб seed створив його з новим паролем (див. README).\n',
+          '(npm run db:studio -w server) і перезапустіть, щоб seed створив його з новим паролем (див. docs/code-freeze/dev-guide.md).\n',
       );
     }
   }

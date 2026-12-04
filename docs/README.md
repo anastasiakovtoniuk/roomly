@@ -4,7 +4,7 @@
 
 | Папка | Що там | Для кого |
 | --- | --- | --- |
-| [code-freeze/](code-freeze/README.md) | Усе, що викладач перевіряє на фінальному етапі: межі етапу й рішення команди ([spec.md](code-freeze/spec.md)), довідник розробника ([dev-guide.md](code-freeze/dev-guide.md)), демо-сценарій ([demo_script.md](code-freeze/demo_script.md)) | Починайте звідси |
+| [code-freeze/](code-freeze/README.md) | Усе, що викладач перевіряє на фінальному етапі: межі етапу й рішення команди ([spec.md](code-freeze/spec.md)), довідник розробника ([dev-guide.md](code-freeze/dev-guide.md)), демо-сценарій ([demo_script.md](code-freeze/demo_script.md)), [змінні середовища](code-freeze/env-variables.md), [статус MVP за 31 історією](code-freeze/scope-status.md) | Починайте звідси |
 | [requirements/](requirements/requirements.md) | Що робить продукт: специфікація MVP, фінальні історії й критерії приймання ([requirements.md](requirements/requirements.md)); наскрізні сценарії ([scenarios/](requirements/scenarios/)) | Вимоги |
 | [architecture/](architecture/) | Як побудовано: [архітектурні рішення (ADR)](architecture/adr/) і контракти — [схема даних](architecture/contracts/data_model.md), [API](architecture/contracts/api_spec.md), [формат помилок](architecture/contracts/error_format.md) | Розробка |
 | [testing/](testing/) | Як перевірено: [тестова стратегія](testing/testing-strategy.md) і [звіт про тестування](testing/testing-report.md) | Якість |

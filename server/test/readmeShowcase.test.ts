@@ -11,11 +11,9 @@ function read(relative: string): string {
   return readFileSync(path.join(repoRoot, relative), 'utf8').replace(/\r\n/g, '\n');
 }
 
-// Орієнтир довжини README за S3 (docs/code-freeze/spec.md, 8.2): до 200 рядків. Порожні рядки не рахуємо,
-// бо Quickstart (по команді в блоці), «Змінні середовища» й «Статус MVP» належать іншим issues і разом
-// займають ≈134 рядки (на момент #139). Ліміт лишає запас під вітрину, але не фіксує поточну довжину: його
-// мета — відсікти щоденник і чернетки (колишній README мав 430 рядків), а не вигляд розмітки. Звузити його
-// можна лише за рішенням команди, бо S3 — рішення команди.
+// Орієнтир довжини README за S3 (docs/code-freeze/spec.md, 8.2): до 200 рядків. Таблиці змінних і «Статус MVP»
+// винесено в docs/code-freeze/, тож у README рахуємо всі фізичні рядки: мета ліміту — відсікти щоденник і чернетки
+// (колишній README мав 430 рядків).
 const README_MAX_LINES = 200;
 
 interface Section {
@@ -117,24 +115,25 @@ describe('Вітрина репозиторію: README', () => {
     }
   });
 
-  it(`RP-13: довжина README не перевищує орієнтир S3 (${README_MAX_LINES} непорожніх рядків)`, () => {
-    const lines = readme.split('\n').filter((line) => line.trim() !== '').length;
+  it(`RP-13: довжина README не перевищує орієнтир S3 (${README_MAX_LINES} рядків)`, () => {
+    const lines = readme.replace(/\n$/, '').split('\n').length;
     expect(lines).toBeLessThanOrEqual(README_MAX_LINES);
   });
 
-  it('RP-15: кожен пункт «Реалізованого функціоналу» посилається на історію (US-…) або на розділ «Статус MVP»', () => {
+  it('RP-15: кожен пункт «Реалізованого функціоналу» посилається на історію (US-…) або на документ «Статус MVP»', () => {
     const bullets = sectionBody('Реалізований функціонал').filter((line) => line.startsWith('- '));
     expect(bullets.length).toBeGreaterThanOrEqual(5);
     for (const bullet of bullets) {
       expect(bullet, `пункт без історії й без посилання на «Статус MVP»: ${bullet}`).toMatch(
-        /US-[0-9A-Z]+\.[0-9]+|\(#статус-mvp-scope-status\)/,
+        /US-[0-9A-Z]+\.[0-9]+|\(docs\/code-freeze\/scope-status\.md\)/,
       );
     }
   });
 
   it('RP-15: усі історії з переліку функціоналу є в таблиці «Статус MVP»', () => {
     const tableIds = new Set(
-      sectionBody('Статус MVP')
+      read('docs/code-freeze/scope-status.md')
+        .split('\n')
         .map((line) => /^\|\s*(US-[0-9A-Z]+\.[0-9]+[ab]?)\s*\|/.exec(line)?.[1])
         .filter((id): id is string => id !== undefined),
     );
@@ -233,6 +232,8 @@ describe('Вітрина репозиторію: документація', () =
       'docs/README.md',
       'docs/code-freeze/README.md',
       'docs/code-freeze/dev-guide.md',
+      'docs/code-freeze/env-variables.md',
+      'docs/code-freeze/scope-status.md',
       'docs/early-stages/project-background.md',
     ]) {
       expectLinksResolve(file);
