@@ -1,5 +1,5 @@
 // Команди, посилання й застарілі твердження в документації (#140, RP-09). Без БД і без моків: тест читає
-// README.md, AGENTS.md, CLAUDE.md і package.json кожного workspace, як це зробила б людина з чистим клоном.
+// README.md, docs/README.md, AGENTS.md, CLAUDE.md і package.json кожного workspace, як це зробила б людина з чистим клоном.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,14 +29,25 @@ const NPM_RUN_EXCEPTIONS = new Set<string>([
   // поки порожньо: усі команди README мають відповідати скриптам
 ]);
 
-// Markdown-посилання `[текст](ціль)`; зображення `![...](...)` теж підходять.
-const MARKDOWN_LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+// Markdown-посилання `[текст](ціль)`; зображення `![...](...)` теж підходять. Ціль може містити один рівень
+// дужок (наприклад, `file(1).md`), інакше її було б обрізано на першій `)`.
+const MARKDOWN_LINK = /\[[^\]]*\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g;
+
+// `%20` та інші коди розкодовуються; якщо ціль не є коректним URI-кодуванням (наприклад, одиничний `%`),
+// лишаємо сирий шлях: тоді тест назве саме це посилання, а не впаде з URIError.
+function decodeTarget(target: string): string {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    return target;
+  }
+}
 
 function relativeLinkTargets(file: string): string[] {
   return [...readRepoFile(file).matchAll(MARKDOWN_LINK)]
     .map(([, target]) => target ?? '')
     .filter((target) => target !== '' && !/^(https?:|mailto:)/i.test(target) && !target.startsWith('#'))
-    .map((target) => decodeURIComponent(target.split('#')[0] ?? ''));
+    .map((target) => decodeTarget(target.split('#')[0] ?? ''));
 }
 
 // Твердження, що були правдою на попередніх етапах і тепер вводять в оману людину з чистим клоном.
@@ -80,7 +91,7 @@ describe('документація й команди (RP-09)', () => {
     expect(missing, 'команди README без скрипта в package.json').toEqual([]);
   });
 
-  it.each(['README.md', 'AGENTS.md', 'CLAUDE.md'])(
+  it.each(['README.md', 'docs/README.md', 'AGENTS.md', 'CLAUDE.md'])(
     'RP-09: відносні посилання %s ведуть на наявні файли',
     (file) => {
       const targets = relativeLinkTargets(file);
