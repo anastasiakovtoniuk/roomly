@@ -13,6 +13,7 @@
 - [spec.md](spec.md) — межі етапу, рішення команди (A1–B5, P1–P8, S1–S6), критерії приймання RP-01…RP-18 і Gherkin;
 - [dev-guide.md](dev-guide.md) — довідник розробника: команди, CI, перевірка на телефоні через HTTPS, нотатки реалізації;
 - [demo_script.md](demo_script.md) — як показати продукт і резервний план;
+- [presentation_plan.md](presentation_plan.md) — план фінального виступу: пітч, приклади роботи з ШІ, ролі;
 - [scope-status.md](scope-status.md) — статус 31 історії MVP з доказами й перелік Post-MVP;
 - [env-variables.md](env-variables.md) — таблиця змінних `.env`.
 
