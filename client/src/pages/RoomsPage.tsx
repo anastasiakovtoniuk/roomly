@@ -243,7 +243,9 @@ export function RoomsPage() {
       ) : (
         <ul className={styles.slots} aria-label="Вільні слоти">
           {currentSlots.data.slots.map((slot) => {
-            // «Триває» — за serverTime відповіді, а не за годинником клієнта (US-2.6, B1).
+            // «Триває» — за serverTime відповіді, а не за годинником клієнта (US-2.6, B1). Опитування
+            // каталогу немає: слот, що почався вже після завантаження, отримає позначку після «Оновити»
+            // чи нової дати. Бронювати його можна й без позначки — рішення ухвалює сервер.
             const view = slotView(slot, currentSlots.data.serverTime);
             const timeId = `slot-time-${slot.id}`;
             const badgesId = `slot-badges-${slot.id}`;
