@@ -58,7 +58,7 @@ function main() {
   if (!domain) {
     fail(
       'у .env не задано TUNNEL_DOMAIN. Вкажіть статичний домен ngrok без https:// і без шляху, наприклад ' +
-        'TUNNEL_DOMAIN="my-name.ngrok-free.app" (див. README, розділ «Перевірка на телефоні через HTTPS»).',
+        'TUNNEL_DOMAIN="my-name.ngrok-free.app" (див. docs/code-freeze/dev-guide.md, розділ «Перевірка на телефоні через HTTPS»).',
     );
   }
   // Лише ім'я хоста: схема, порт чи шлях зламали б allowedHosts у Vite й аргумент ngrok.

@@ -1,4 +1,4 @@
-// Єдиний формат помилок і перелік кодів — docs/contracts/error_format.md.
+// Єдиний формат помилок і перелік кодів — docs/architecture/contracts/error_format.md.
 // Новий код додається спершу в контракт, потім сюди.
 
 export const ERROR_HTTP_STATUS = {

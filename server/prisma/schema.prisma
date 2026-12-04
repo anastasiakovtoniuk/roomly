@@ -1,4 +1,4 @@
-// Схема за docs/contracts/data_model.md. Поля, типи й обмеження змінюються лише разом із контрактом.
+// Схема за docs/architecture/contracts/data_model.md. Поля, типи й обмеження змінюються лише разом із контрактом.
 // Зміни схеми — тільки через `npm run db:migrate -w server` (prisma migrate dev), не `prisma db push` (ADR-0004).
 
 generator client {

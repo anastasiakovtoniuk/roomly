@@ -17,7 +17,7 @@
 
 ## 1. Головний шлях користувача (User Journey)
 
-Джерело: [результат 3.1](../results/3.1_user_journey_result.md). Нагадування уточнено відповідно до фінальних історій: лише всередині застосунку, без push.
+Джерело: [результат 3.1](../../results/3.1_user_journey_result.md). Нагадування уточнено відповідно до фінальних історій: лише всередині застосунку, без push.
 
 ### 1. Персона
 
@@ -52,7 +52,7 @@
 
 ## 2. Карта історій та межі скоупу
 
-Джерело: [результат 3.3](../results/3.3_story_mapping_scope_result.md), побудований на [пулі 70 драфтів](../results/3.2_story_drafts_result.md).
+Джерело: [результат 3.3](../../results/3.3_story_mapping_scope_result.md), побудований на [пулі 70 драфтів](../../results/3.2_story_drafts_result.md).
 
 Таблиці й карта зберігають початкові ID та драфти для простежуваності відбору. Для реалізації використовуються фінальні формулювання розділу 3 та критерії розділу 4. Зокрема, санкції не входять у MVP, а повідомлення про дедлайн показується на початку бронювання.
 
@@ -69,7 +69,7 @@
 
 ### 2. In Scope (MVP)
 
-Історії наведено у формулюваннях драфтів з пулу [3.2](../results/3.2_story_drafts_result.md).
+Історії наведено у формулюваннях драфтів з пулу [3.2](../../results/3.2_story_drafts_result.md).
 
 | ID | Крок | Драфт історії | Обґрунтування |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@
 
 ## 3. Специфікація історій у роботі (MVP)
 
-Фінальні формулювання перенесено з колонки «Статус» [результату 3.4](../results/3.4_story_refinement_result.md). Кожна історія містить роль, дію та цінність.
+Фінальні формулювання перенесено з колонки «Статус» [результату 3.4](../../results/3.4_story_refinement_result.md). Кожна історія містить роль, дію та цінність.
 
 Декомпозиція: US-3.2 → US-3.2a/b; US-5.6 → US-5.6a/b; US-X.1 → US-X.1a/b; US-A.1 → US-A.1a/b; US-A.4 → US-A.4a/b. Отже, 26 відібраних драфтів перетворено на 31 історію без розширення MVP.
 
@@ -229,7 +229,7 @@
 
 ## 4. Критерії приймання (Acceptance Criteria)
 
-Джерело: [результат 3.5](../results/3.5_acceptance_criteria_result.md). Для кожної з 31 історії наведено чеклист і Gherkin-сценарії Given–When–Then: Happy Path та Edge Cases. Збережено ID критеріїв, сценаріїв і відкритих питань.
+Джерело: [результат 3.5](../../results/3.5_acceptance_criteria_result.md). Для кожної з 31 історії наведено чеклист і Gherkin-сценарії Given–When–Then: Happy Path та Edge Cases. Збережено ID критеріїв, сценаріїв і відкритих питань.
 
 До погодження Q01–Q18 залежні граничні випадки залишаються відкритими; гіпотези не стають затвердженими правилами через перенесення в цей документ.
 
@@ -240,7 +240,7 @@
 | Позначення | Джерело | Використання |
 | --- | --- | --- |
 | [S1] | `results/3.4_story_refinement_result.md` | Фінальні історії, винесені вимоги, гіпотези |
-| [S2] | `docs/project_context.md` | Поточні ролі, механіка, обмеження |
+| [S2] | `docs/early-stages/project_context.md` | Поточні ролі, механіка, обмеження |
 | [S3] | `results/3.3_story_mapping_scope_result.md` | In Scope / Out of Scope, технічні вимоги, рішення |
 | [S4] | `results/3.1_user_journey_result.md` | Основний шлях студента |
 | [S5] | `results/2.3_critical_analysis_result.md` | Ризики; §16 переважає ранні рекомендації |
@@ -1651,9 +1651,9 @@ SYS-S04 перевіряє лише узгодженість кінцевого 
 | SYS-AC-09 | SYS-S06 | — |
 | SYS-AC-10 | US-4.3-S01, US-2.6-S01, US-2.6-S03, US-A.6-S01, SYS-S01 | Q04, Q16 |
 
-[S1]: ../results/3.4_story_refinement_result.md
-[S2]: project_context.md
-[S3]: ../results/3.3_story_mapping_scope_result.md
-[S4]: ../results/3.1_user_journey_result.md
-[S5]: ../results/2.3_critical_analysis_result.md
-[S6]: ../README.md
+[S1]: ../../results/3.4_story_refinement_result.md
+[S2]: ../early-stages/project_context.md
+[S3]: ../../results/3.3_story_mapping_scope_result.md
+[S4]: ../../results/3.1_user_journey_result.md
+[S5]: ../../results/2.3_critical_analysis_result.md
+[S6]: ../../README.md

@@ -1,4 +1,4 @@
-// GET /api/health — docs/contracts/api_spec.md §4.
+// GET /api/health — docs/architecture/contracts/api_spec.md §4.
 
 export interface HealthResponse {
   status: 'ok';

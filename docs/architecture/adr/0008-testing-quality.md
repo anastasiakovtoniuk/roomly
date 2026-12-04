@@ -2,7 +2,7 @@
 
 **Статус:** Запропоновано
 **Дата:** 2026-10-29
-**Джерела:** [3.5](../../results/3.5_acceptance_criteria_result.md) (SYS-AC-01…SYS-AC-10, §3.1, §3.3, US-3.4-AC-03, US-5.1-AC-03…06, US-5.6b, US-A.7, Q01, Q02, Q11, Q14, Q15, Q16); [requirements_digest.md](../requirements_digest.md) (BR-1, BR-4, BR-5, BR-6, BR-8, BR-10, BR-14, BR-15, TA-5, TA-7); пов'язані ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007.
+**Джерела:** [3.5](../../../results/3.5_acceptance_criteria_result.md) (SYS-AC-01…SYS-AC-10, §3.1, §3.3, US-3.4-AC-03, US-5.1-AC-03…06, US-5.6b, US-A.7, Q01, Q02, Q11, Q14, Q15, Q16); [requirements_digest.md](../../early-stages/requirements_digest.md) (BR-1, BR-4, BR-5, BR-6, BR-8, BR-10, BR-14, BR-15, TA-5, TA-7); пов'язані ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007.
 
 ## Контекст
 

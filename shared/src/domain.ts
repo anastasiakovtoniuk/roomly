@@ -1,4 +1,4 @@
-// Значення й константи з docs/contracts/data_model.md §2 та api_spec.md §11.
+// Значення й константи з docs/architecture/contracts/data_model.md §2 та api_spec.md §11.
 
 export const BOOKING_STATUSES = [
   'active',

@@ -2,7 +2,7 @@
 
 **Статус:** Запропоновано
 **Дата:** 2026-10-29
-**Джерела:** [requirements_digest.md](../requirements_digest.md) (TA-2, TA-12, TA-15); [3.5](../../results/3.5_acceptance_criteria_result.md) (SYS-AC-08, US-5.1, Q15); [prompts/4.2_adr_generation.md](../../prompts/4.2_adr_generation.md) («Обмеження команди»); пов'язані ADR-0001…ADR-0004.
+**Джерела:** [requirements_digest.md](../../early-stages/requirements_digest.md) (TA-2, TA-12, TA-15); [3.5](../../../results/3.5_acceptance_criteria_result.md) (SYS-AC-08, US-5.1, Q15); [prompts/4.2_adr_generation.md](../../../prompts/4.2_adr_generation.md) («Обмеження команди»); пов'язані ADR-0001…ADR-0004.
 
 ## Контекст
 

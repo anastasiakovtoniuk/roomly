@@ -16,7 +16,7 @@ import { useClock } from './helpers/time';
 
 // Issue #115: тести з вимог US-2.6 і дедлайну розпочатого слота (requirements.md §4: US-2.6-AC-01…03,
 // US-2.4-AC-01…03, US-3.1-AC-02, US-3.2b-AC-01, SYS-AC-01, 02, 03, 06, 10), api_spec.md §6–§8 і рішень
-// Code Freeze B1–B5 (docs/scenarios/code_freeze.md). Матрицю «AC → тест» затверджено до читання
+// Code Freeze B1–B5 (docs/code-freeze/spec.md). Матрицю «AC → тест» затверджено до читання
 // реалізації #111 (prompts/6.2_test_generation.md, секція Рахманової Вікторії).
 //
 // Слот 10.11.2026 14:00–15:00 за Києвом (UTC+2), grace period 15 хв (H01). Бронювання до початку
