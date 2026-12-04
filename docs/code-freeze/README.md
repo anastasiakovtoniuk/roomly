@@ -14,7 +14,7 @@
 - [acceptance.md](acceptance.md) — чекліст приймання за трьома критеріями й протокол прогону на чистому клоні (#140);
 - [dev-guide.md](dev-guide.md) — довідник розробника: команди, CI, перевірка на телефоні через HTTPS, нотатки реалізації;
 - [demo_script.md](demo_script.md) — як показати продукт і резервний план;
-- [presentation_plan.md](presentation_plan.md) — план фінального виступу: пітч, приклади роботи з ШІ, ролі;
+- [presentation_plan.md](presentation_plan.md) — план фінального виступу: пітч, живе демо, приклади роботи з ШІ, ролі;
 - [scope-status.md](scope-status.md) — статус 31 історії MVP з доказами й перелік Post-MVP;
 - [env-variables.md](env-variables.md) — таблиця змінних `.env`.
 
