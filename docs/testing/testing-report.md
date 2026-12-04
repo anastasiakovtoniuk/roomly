@@ -390,14 +390,49 @@ Smoke-чекліст інтерфейсу (#53): те, що автотести �
 
 ## 5. Результати прогону
 
-**Проміжний прогін** (не чистий клон): робоча копія на коміті `6011e88` (`feature/checkin-admin`), 27.11.2026, Windows 11, Node.js 24.16.0 (а не 22 з `.nvmrc`: `npm` попереджає `EBADENGINE`). Службові зміни `package-lock.json` після `npm install` відновлено з HEAD.
+**Прогін на чистому клоні (#140).** 04.12.2026, Windows 11 (10.0.26200), Git Bash; Node.js v22.23.5 (fnm, за `.nvmrc`), npm 10.9.9, git 2.45.1. Коміт `2a9dae9` (`feature/code-freeze`). Дві нові порожні папки з простими шляхами: `C:\roomly-clean` (`npm install`, дослівно за Quickstart) і `C:\roomly-clean-ci` (`npm ci`). Виконала Дерменжи Валентина з Claude Code. Покроковий протокол і чекліст за трьома критеріями — у [acceptance.md](../code-freeze/acceptance.md). Попередній проміжний прогін (робоча копія `6011e88`, Node.js 24.16.0) замінено цим.
 
-| Команда | Код виходу | Підсумок виводу |
+| Команда | `C:\roomly-clean` (`npm install`) | `C:\roomly-clean-ci` (`npm ci`) |
 | --- | --- | --- |
-| `npm run lint` | 0 | `eslint .` без повідомлень |
-| `npm run format:check` | 0 | `All matched files use Prettier code style!` |
-| `npm run typecheck` | 0 | `tsc --noEmit` у `shared`, `server`, `client` без помилок |
-| `npm test` | 0 | сервер `17 passed (17)` файлів, `318 passed (318)` тестів; клієнт `17 passed (17)`, `105 passed (105)` |
-| `npm run build` | 0 | `✓ built in 271ms`; окремий файл `jsQR-*.js` 129.97 kB |
+| встановлення | 0: 4 хв 46 с, без `EBADENGINE` | 0: 506 пакетів, 5 хв 24 с, без `EBADENGINE` |
+| `npm run dev` | health `ok`; `.env` створено; 4 кімнати, 112 слотів, адміністратор і демо-студент | health `ok`; те саме |
+| `npm run lint` | 0 | 0 |
+| `npm run format:check` | 0, `All matched files use Prettier code style!` | 0, те саме |
+| `npm run typecheck` | 0 | 0 |
+| `npm test` | 0: сервер 23 файли, 416/416; клієнт 21 файл, 131/131 | 0: те саме |
+| `npm run build` | 0, `✓ built in 905ms` | 0, `✓ built in 1.62s` |
+| `npm run verify:quickstart` | 0, 12 перевірок OK (RP-02, RP-03, RP-04, RP-08) | не запускався |
+| `git status --short` після всього | порожньо | порожньо |
 
-**Фінальний прогін** на чистому клоні з Node.js 22 — перед PR #56 у `main` (за #55); до того цей розділ не вважається завершеним.
+Сценарії через API на `C:\roomly-clean` (паролі — дані з README, не друкувалися): вхід адміністратора й демо-студента — 200; каталог — 4 кімнати по 8 вільних слотів на завтра; бронювання — 201, `active`; скасування адміністратором — 200, `cancelled_by_admin`, запис у `scope=past`, не в `upcoming`; після перезапуску бронювання й сесія збереглися, seed нічого не дублює; бронювання розпочатого слота — 201, дедлайн = момент бронювання + 15 хв; після дедлайну фоновий таймер автоскасував його за 21 с, слот повернувся з `releasedByAutoCancel: true`, інший студент забронював його — 201. Значень приватних змінних у `client/dist` немає (0 збігів у 4 файлах).
+
+Тест `server/test/docsCommands.test.ts` (#140, ще не злитий у базу) у ці числа не входить: на базовому коміті його немає. У робочій копії з ним сервер має 24 файли й 422 тести; `docsCommands.test.ts` — 6/6 і на Node 22, і на Node 24. Повний прогін робочої копії на Node 24 при завантаженні процесора ~97% (сторонні програми) дав 9 тайм-аутів (ліміт 5 с) у 5 файлах, яких PR не торкається; повторний прогін цих файлів — 138/138. На Node 22 повний прогін робочої копії не показовий: її `node_modules` зібрано під Node 24, нативний модуль SQLite падає з `ERR_DLOPEN_FAILED`, тож для Node 22 доказом є чистий клон.
+
+**Спостереження без дефекту:** `npm install` і `npm ci` повідомляють `13 vulnerabilities (9 moderate, 3 high, 1 critical)` у `npm audit`; Prisma під час `npm run dev` показує банер «Update available 7.10.1 -> 8.0.0-rc.40» (оновлювати заборонено, `AGENTS.md` §4); якщо відкрити `http://localhost:5173/api/health` у перші секунди, Vite уже працює, а API ще ні — проксі пише `ECONNREFUSED`, за кілька секунд відповідь `ok`.
+
+**Не перевірено цим прогоном (вручну, Валентина):** шлях із пробілами, кирилицею й у OneDrive; Node 24 (зміна `package-lock.json`); вигляд у браузері й на 375 px; SM-12 (друк і зчитування QR з паперу) і SM-29 (камера телефона) лишаються відкритими.
+
+### Code Freeze: відтворюваність
+
+Статус критеріїв RP-01…RP-18 ([spec.md](../code-freeze/spec.md) §5) за прогоном вище. ✅ — перевірено; ◐ — частково; ⬜ — не перевірялось.
+
+| ID | Статус | Доказ |
+| --- | --- | --- |
+| RP-01 | ✅ | README, «Quickstart»: інструменти з версіями, `npm install` і `npm run dev` після клонування, адреси; прогін дослівно за ним |
+| RP-02 | ✅ | Чистий клон: health `ok`, 4 кімнати зі слотами на завтра, вхід адміністратора й демо-студента — 200; `verify:quickstart` (RP-02 OK) |
+| RP-03 | ✅ | `server/test/envExample.test.ts`; `verify:quickstart` (11 змінних); `.env` з шаблону працює без редагування |
+| RP-04 | ✅ | Повторний `npm run dev`: «уже існує, без змін», бронювання збереглися; `verify:quickstart` (кімнат 4→4, слотів 112→112) |
+| RP-05 | ◐ | `docs/code-freeze/scope-status.md`: 31 історія й розділ Post-MVP, README посилається; відповідність кожного доказу коду не звірялась |
+| RP-06 | ✅ | `verify:quickstart` — 0 на чистому клоні (коміт `2a9dae9`). CI-job `quickstart` для цього PR з'явиться після push; останній прогін job на базі — PR #156 (head `97a1599`): SUCCESS |
+| RP-07 | ✅ | `C:\roomly-clean-ci`: `npm ci`, lint, format:check, typecheck, test, build — 0; `git status` порожній після `npm ci` і `npm run dev` |
+| RP-08 | ✅ | `.env` і `*.db` не відстежуються; `client/dist` без приватних значень; `verify:quickstart` (вивід seed без паролів) |
+| RP-09 | ✅ | `server/test/docsCommands.test.ts` (#140): команди `npm run` README, посилання README, `docs/README.md`, AGENTS.md, CLAUDE.md, застарілі твердження. Мутації: перейменування `verify:quickstart` у `package.json` → червоний тест команд; прибраний `docs/code-freeze/env-variables.md` → червоний тест посилань README; рядки `--branch feature/checkin-admin`, «Поки … не злитий у `main`», «#56» у README (по одному) → червоний тест застарілих тверджень |
+| RP-10 | ⬜ | Подання на DistEdu робить людина з доступом до курсу |
+| RP-11 | ✅ | `server/test/adminCancel.ac.test.ts` (#114) зелений; через API: `cancelled_by_admin`, запис у «Минулих» |
+| RP-12 | ✅ | `server/test/releasedSlots.ac.test.ts` (#115) зелений; через API: бронювання розпочатого слота, автоскасування, `releasedByAutoCancel: true`, повторне бронювання |
+| RP-13 | ✅ | `server/test/readmeShowcase.test.ts` (RP-13) |
+| RP-14 | ✅ | `readmeShowcase.test.ts` (RP-14); у корені `docs/` лише `README.md` і 5 тек |
+| RP-15 | ✅ | `readmeShowcase.test.ts` (RP-15) |
+| RP-16 | ✅ | README, «Карта репозиторію»: усі 8 тек із посиланнями |
+| RP-17 | ◐ | `readmeShowcase.test.ts` (RP-17); кроки сценарію пройдено через API, у браузері — вручну |
+| RP-18 | ✅ | `docsCommands.test.ts` перевіряє посилання README, `docs/README.md`, `AGENTS.md`, `CLAUDE.md` (усі чотири файли RP-18); `readmeShowcase.test.ts` зелений. Додатково вручну: `docs/code-freeze/*`, `docs/testing/*` — битих посилань немає |
