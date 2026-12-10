@@ -78,6 +78,13 @@ const localDate = (ms) => dateFmt.format(new Date(ms));
 const hhmm = (value) => timeFmt.format(new Date(value));
 const floorMinute = (ms) => Math.floor(ms / MIN) * MIN;
 const ceilMinute = (ms) => Math.ceil(ms / MIN) * MIN;
+// «HH:MM сьогодні» в поясі університету → мілісекунди UTC (зсув пояса беремо з Intl на момент now).
+function localTimeToday(now, hhmmText) {
+  if (!/^\d{2}:\d{2}$/.test(hhmmText)) fail(`--ends очікує час у форматі HH:MM, отримано «${hhmmText}».`);
+  const wall = Date.parse(new Date(now).toLocaleString('sv-SE', { timeZone: TZ }).replace(' ', 'T') + 'Z');
+  const offset = Math.round((wall - now) / MIN) * MIN;
+  return Date.parse(`${localDate(now)}T${hhmmText}:00Z`) - offset;
+}
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, '.000Z');
 
 class ApiFailure extends Error {
@@ -279,11 +286,21 @@ async function checkin() {
 
   // Вільний слот, що вже йде й триватиме ще щонайменше 20 хв (наприклад, звільнений автоскасуванням).
   const { slots } = await olena.call('GET', `/rooms/${checkRoom.id}/available-slots?date=${localDate(now)}`);
-  let slot = slots.find((s) => Date.parse(s.startsAt) <= now && Date.parse(s.endsAt) - now >= 20 * MIN);
+  // --ends=HH:MM (час університету): для репетиції, щоб її слот закінчився до справжнього демо.
+  const endsFlag = flag('ends');
+  const endsCap = typeof endsFlag === 'string' ? localTimeToday(now, endsFlag) : Infinity;
+  let slot = slots.find(
+    (s) =>
+      Date.parse(s.startsAt) <= now &&
+      Date.parse(s.endsAt) - now >= 20 * MIN &&
+      Date.parse(s.endsAt) <= endsCap,
+  );
   if (!slot) {
     // Кінець — рівні :00 або :30 щонайменше за годину, щоб слот на екрані виглядав природно.
     const HALF_HOUR = 30 * MIN;
-    const endsAt = Math.ceil((now + 60 * MIN) / HALF_HOUR) * HALF_HOUR;
+    const endsAt = Math.min(Math.ceil((now + 60 * MIN) / HALF_HOUR) * HALF_HOUR, endsCap);
+    if (endsAt - now < 16 * MIN)
+      fail(`--ends=${endsFlag}: до кінця слота менше 16 хв, вікно для QR не вміститься.`);
     slot = await createSlot(admin, checkRoom, floorMinute(now - MIN), endsAt);
   }
   if (!slot) {
